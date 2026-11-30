@@ -1068,7 +1068,7 @@ which is the 0/100 rule rather than a slip. Four stories are a third complete.
 | Gunjan | US03 `depth_from_indent` | 3 | `core/line_metrics.py` |
 | Kasam | US13 `nesting_penalty` | 5 | `core/complexity.py` |
 | Saaket | US21 `rule_length` | 5 | `core/rules.py` |
-| Harshita | US33 `serialise_report` | 5 | `core/history.py` |
+| Harshita | US33 `serialise_report` | 5 | `core/storage.py` [corrected 30 Nov - this entry said `core/history.py`, which the day-5 entry explains] |
 
 Eight failing black-box test files committed, all observed failing on
 `ImportError` for the function that does not exist yet.
@@ -1177,3 +1177,136 @@ everything a parser would need instead - stable field counts per tag, no stray
 delimiters, every value recoverable as text. **The round-trip test is the first
 thing US34's suite should contain**, and it is recorded here so that it is
 written as a requirement rather than remembered as an afterthought.
+
+---
+
+## 2026-11-30 (Sprint 2, day 5)
+
+### Four implementations written. No story closed, so the burndown does not move.
+
+All four cycle-2 functions implemented against the tests written on day 4:
+`depth_from_indent`, `nesting_penalty`, `rule_length` and `serialise_report`.
+Every suite passes on its own branch — 25, 28, 31 and 31 tests respectively,
+with the full suite green on all four branches and no regressions anywhere.
+
+Nothing merged, so under the 0/100 rule the sprint earns nothing today. The
+burndown stays at 44 points remaining against an ideal of 31.5, which is the
+same shape day 2 had before four stories closed together on day 3.
+
+### `serialise_report` was in the wrong module, and the backlog said so
+
+The day-4 tests imported it from `core/history.py`. `scripts/stories.tsv` has
+always placed it in `core/storage.py`, and `core/history.py`'s own module
+docstring — written at US31, before this story started — says that reading and
+writing `reviews.dat` belongs to `core/storage.py`. The tests were wrong against
+two independent records of the intended design, and nothing caught it on day 4
+because an import that resolves is an import that passes.
+
+`core/storage.py` now exists and owns the text format: US33 `serialise_report`
+today, US34 `parse_record_line` on 2 December, US36 `save_review` and
+`load_history` in Sprint 3. `core/history.py` keeps the functions that reason
+*about* a history — `compare_scores`, and later `trend_direction` and
+`history_statistics` — and never touches a file.
+
+**The split is worth stating because it is a testability decision, not a
+filing one.** Everything that can fail because of a malformed file is now in one
+module, and everything that takes integers and cannot fail is in the other. US34
+has to reject a corrupt line without destroying a history; keeping that beside
+the trend arithmetic would have made the trend functions harder to test than
+they need to be.
+
+Caught on day 5 rather than day 4, which cost two import lines. Caught after
+US34 had been written against `core.history` it would have cost a story.
+
+### The comparison in `nesting_penalty` that no test can see
+
+The cap is applied with `charged > NESTING_PENALTY_CAP`, not `>=`. **Both
+operators return the same number for every possible input**, because the only
+value that distinguishes them is exactly 25, and 25 is what the uncapped
+arithmetic produces at five levels over.
+
+It still matters. With `>`, five levels over returns 25 from the arithmetic and
+six levels over returns it from the cap — two inputs, two branches, one value.
+With `>=`, the cap branch would absorb a case that is not an overshoot, and the
+branch counts in tomorrow's coverage report would shift without any test
+changing. The black-box suite records that it cannot tell the two apart
+(`test_r5_and_r6_are_indistinguishable_from_the_result`) rather than merging the
+partitions, and tomorrow's white-box commit is where the distinction becomes
+observable.
+
+This is the second time in two days that a decision invisible to black-box
+testing has turned out to matter. The first was `Thresholds.validate` on day 4,
+where a test had asserted the defect for three weeks.
+
+### Flooring is now a project convention, not a per-story choice
+
+`depth_from_indent` floors a partial indentation level down, for the same reason
+`comment_ratio_percent` floors its percentage: a derived measure must never
+overstate what it measured. Depth feeds `rule_nesting`, so rounding 6 spaces up
+to depth 2 under a 4-space convention would let a hand-aligned continuation line
+raise a nesting finding against code that is not nested.
+
+Under-reporting risks missing a finding; over-reporting invents one. **An
+invented finding is the worse failure** — it costs a reviewer's time and
+credibility, where a missed one merely saves none. Three functions now floor on
+that argument, and it should be written into the report as a design principle
+rather than restated in each docstring.
+
+### The integration layer is not in the backlog
+
+Raised today because it affects the 6 December review and not this sprint.
+
+All 36 stories are leaf functions in `core/` modules. There is no story, and
+therefore no estimate, no points and no sprint slot, for the CLI menu, for an
+orchestrator that runs scan → rules → scoring → report, or for formatting a
+report for a user. `main.py` prints its banner and returns, and its own comment
+points at "the CLI user story (plan Task 9)", which is not in the backlog.
+`cli/` contains one empty `__init__.py`.
+
+196 points of backlog, all of it computation. The brief asks for a working tool
+and the layer that makes it one is unbudgeted. `scan_file` (US09, 8 points,
+Sprint 3) is the keystone — until it exists, the scanner's three functions have
+nothing driving them and every function downstream is waiting on records nobody
+produces.
+
+**This is a scope finding, not a slip**, and it belongs on the 6 December review
+agenda as a deliberate backlog change rather than something discovered in the
+last week of Sprint 3. Sprint 3 holds 77 points against 48 of measured capacity,
+which is the number the decision has to be made against.
+
+### Stand-up
+
+**Gunjan**
+- Since yesterday: US03 `depth_from_indent` implemented, 25 tests passing.
+  Flooring follows US04's argument, which is now a third instance and worth
+  promoting to a stated convention
+- Today: US03 white-box, symbolic and concolic cases; merge tomorrow
+- Impediments: none. Raised the unbudgeted integration layer for the 6 December
+  review — `scan_file` is mine in Sprint 3 and is the keystone for all of it
+
+**Kasam**
+- Since yesterday: US13 `nesting_penalty` implemented, 28 tests passing. The cap
+  uses a strict `>` so that five levels over returns 25 from the arithmetic and
+  six returns it from the cap; both operators give identical results for every
+  input, and only the branch counts differ
+- Today: US13 white-box cases, where that distinction becomes observable
+- Impediments: none
+
+**Saaket**
+- Since yesterday: US21 `rule_length` implemented, 31 tests passing. The fourth
+  rule of the shape and it adds nothing to it, which is the point — the test
+  that matters for this story lives in the cross-rule assertion, not in the
+  story
+- Today: US21 white-box cases. The `Thresholds.validate` fix is awaiting review
+  on `fix/ssl21-thresholds-validate-floor` and should merge before US21, since
+  US21's tests exercise limits at the new floor
+- Impediments: none
+
+**Harshita**
+- Since yesterday: US33 `serialise_report` implemented in `core/storage.py`,
+  31 tests passing. The module was wrong in the day-4 tests and right in the
+  backlog; corrected today, before US34 could be written against the wrong
+  import
+- Today: US33 white-box cases
+- Impediments: none. US34 starts 2 December and opens with the round-trip test,
+  which is the invariant day 4 recorded as unassertable

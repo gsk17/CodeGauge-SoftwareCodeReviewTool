@@ -58,7 +58,7 @@ Ideal burn 6.3 points per day.
 | 2 | Wed 25 Nov | 50.4 | 63 | 0 | all four implementations written; nothing closed, so the 0/100 rule pays nothing |
 | 3 | Thu 26 Nov | 44.1 | 44 | 19 | US04, US14, US22, US31 merged. **Level with the ideal line for the first time in any sprint** - the step is four stories closing together, not a change of pace |
 | 4 | Fri 27 Nov | 37.8 | 44 | 0 | cycle 2 opens - US03, US13, US21, US33 started; the `Thresholds.validate` defect fix committed separately, no points |
-| 5 | Mon 30 Nov | 31.5 | _ | _ | |
+| 5 | Mon 30 Nov | 31.5 | 44 | 0 | all four cycle-2 implementations written; nothing merged, so the 0/100 rule pays nothing. `serialise_report` moved to `core/storage.py`, where the backlog had always placed it |
 | 6 | Tue 1 Dec | 25.2 | _ | _ | |
 | 7 | Wed 2 Dec | 18.9 | _ | _ | |
 | 8 | Thu 3 Dec | 12.6 | _ | _ | |

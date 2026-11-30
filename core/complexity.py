@@ -108,3 +108,58 @@ def parameter_count_rating(param_count, limit):
     if param_count <= 2 * limit:           # over, but not by much
         return RATING_MANY
     return RATING_EXCESSIVE                # implicit else: beyond twice the limit
+
+
+#: penalty points charged for each nesting level past the limit
+NESTING_PENALTY_PER_LEVEL = 5
+
+#: the most any single function can be charged for nesting
+NESTING_PENALTY_CAP = 25
+
+
+def nesting_penalty(depth, limit):
+    """Penalty points charged for nesting past a limit - US13.
+
+    Five points per level over the limit, capped at twenty-five. The limit is
+    inclusive, so a function sitting exactly on it costs nothing.
+
+    **Why a penalty and not a rating.** `rule_nesting` already answers "is this
+    function too deeply nested" and `classify_severity` bands how badly, but
+    neither produces a number the score can subtract. This does, and it is
+    charged per level so that a function six levels deep costs more than one
+    four levels deep - a distinction the severity bands cannot express, because
+    at most limits both land in the same band.
+
+    **Two inputs reach the cap value by different routes.** Five levels over is
+    5 x 5 = 25, which equals the cap but is not produced by it; six levels over
+    is 30, which the cap reduces to 25. The comparison is therefore written
+    `charged > NESTING_PENALTY_CAP` and not `>=`, so that the uncapped
+    arithmetic is what returns 25 for five levels over. Either operator gives
+    the same answer for every input, which is exactly why the choice needs
+    stating: a reader cannot tell from the results which branch fired, and only
+    the white-box tests can. Writing `>=` would make the cap branch absorb a
+    case that is not an overshoot, and the branch counts in the coverage report
+    would quietly shift.
+
+    **Why cap at all.** Without one, a pathological function could charge more
+    than the entire score. `score_from_issues` floors at 0, so everything past
+    some depth would be reported identically in the end anyway - but only after
+    the arithmetic had passed through a number no reviewer can interpret.
+    Capping at 25 makes the ceiling explicit and keeps the penalty comparable
+    with the issue weights, where a CRITICAL issue costs 15.
+
+    **The cap loses information, deliberately.** A function nested 9 levels
+    deep and one nested 30 levels deep are charged the same. Once code is that
+    nested the exact figure stops being actionable, and the nesting issue
+    rather than the penalty is what a reviewer should be reading.
+    """
+    if depth < 0:                          # a nesting depth is never negative
+        raise ValueError("depth must not be negative, got %r" % (depth,))
+    if limit < 1:                          # as every limit in the project
+        raise ValueError("limit must be at least 1, got %r" % (limit,))
+    if depth <= limit:                     # within budget: nothing charged
+        return 0
+    charged = (depth - limit) * NESTING_PENALTY_PER_LEVEL
+    if charged > NESTING_PENALTY_CAP:      # strictly greater - see above
+        return NESTING_PENALTY_CAP
+    return charged

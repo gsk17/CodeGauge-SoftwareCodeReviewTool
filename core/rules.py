@@ -18,6 +18,7 @@ from model.issue import Issue
 CODE_COMPLEXITY = "CC001"
 CODE_NESTING = "NEST001"
 CODE_PARAMS = "PAR001"
+CODE_LENGTH = "LEN001"
 
 
 def rule_complexity(cc, limit, line):
@@ -108,3 +109,39 @@ def rule_params(param_count, limit, line):
     severity = classify_severity(param_count, limit)
     message = "%d parameters exceeds limit %d" % (param_count, limit)
     return Issue(CODE_PARAMS, severity, line, message)
+
+
+def rule_length(loc, limit, line):
+    """Raise an issue when a function is too long - US21.
+
+    The fourth rule in this module, and the fourth built to the shape US19
+    established and US22 wrote down as a contract: None when the measurement is
+    within its limit, an Issue when it is over, the limit treated as inclusive,
+    and the severity delegated to `classify_severity`.
+
+    **By the fourth instance the shape is a contract rather than a
+    coincidence.** This function adds nothing to it. The only things that differ
+    from `rule_params` are the name of the measurement, the code constant and
+    the wording of the message - which is the point, and is why the test that
+    matters most for this story is not in this story at all: a test in
+    ssl21/test/blackbox/ asserts that all four rules produce identical
+    severities for identical numbers while carrying four distinct codes. That
+    is the only test in the suite that would fail if any one of the four
+    re-implemented the bands.
+
+    **A zero-line function is not this rule's problem.** 0 is not over any
+    limit, so this returns None. A zero-line function is a real defect, but
+    reporting it here would mean one rule firing on both too much code and no
+    code, which makes its own message ("function is 0 lines, exceeds limit 50")
+    nonsense. US15 `function_length_rating` has a SHORT band for exactly that
+    case: the rule reports one thing, and the rating describes the spectrum.
+    """
+    if loc < 0:                            # a line count is never negative
+        raise ValueError("loc must not be negative, got %r" % (loc,))
+    if limit < 1:                          # the contract classify_severity sets
+        raise ValueError("limit must be at least 1, got %r" % (limit,))
+    if loc <= limit:                       # within budget: no finding
+        return None
+    severity = classify_severity(loc, limit)
+    message = "%d lines exceeds limit %d" % (loc, limit)
+    return Issue(CODE_LENGTH, severity, line, message)

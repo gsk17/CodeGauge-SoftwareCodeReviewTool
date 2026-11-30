@@ -1,7 +1,7 @@
 """Black-box tests for serialise_report - US33, Harshita (hcg22).
 
 Technique: random testing against invariants.
-Function under test: core.history.serialise_report(report).
+Function under test: core.storage.serialise_report(report).
 
 No expected line is written out by hand - that would reimplement the format in
 the test. Each test states a property every serialised report must satisfy, and
@@ -29,7 +29,7 @@ import random
 
 import pytest
 
-from core.history import serialise_report
+from core.storage import serialise_report
 from core.severity import CRITICAL, INFO, MAJOR, MINOR
 from model.function_record import FunctionRecord
 from model.issue import Issue

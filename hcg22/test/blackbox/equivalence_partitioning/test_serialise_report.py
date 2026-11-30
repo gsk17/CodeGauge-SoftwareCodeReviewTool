@@ -1,7 +1,7 @@
 """Black-box tests for serialise_report - US33, Harshita (hcg22).
 
 Technique: equivalence partitioning with boundary value analysis.
-Function under test: core.history.serialise_report(report).
+Function under test: core.storage.serialise_report(report).
 
 Turns a `ReviewReport` into a list of text lines, so a review can be stored
 without a database. The brief forbids one, and the project's runtime is standard
@@ -63,7 +63,7 @@ function name, this breaks**, and that is the note for whoever writes US25.
 
 import pytest
 
-from core.history import serialise_report
+from core.storage import serialise_report
 from model.function_record import FunctionRecord
 from model.issue import Issue
 from model.review_report import ReviewReport

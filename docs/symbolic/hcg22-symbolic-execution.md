@@ -772,3 +772,233 @@ covered**, which is exactly what a path-driven technique will never ask for.
 | Statement coverage of `compare_scores` | 100% |
 | Branch coverage tests vs honest tests | **7 vs 11** |
 | Condition-paths the concolic walk reached | **7 of 9** — the gap it cannot close |
+
+---
+
+## US33 — `core.storage.serialise_report(report)`
+
+Written 1 December 2026, Sprint 2 day 6. Owner: Harshita (hcg22), 5 points.
+
+The first function analysed here whose **symbolic variables are collection
+sizes rather than values**, and the first where complete branch coverage and
+complete path coverage are different achievements.
+
+### 1. The function, with branches labelled
+
+```python
+def serialise_report(report):
+    if report is None:                         # b1
+        raise ValueError(...)
+    lines = [DELIMITER.join((TAG_REPORT, ...))]
+    for record in report.records:              # b2 — loop, unrolled to k=2
+        lines.append(DELIMITER.join((TAG_FUNC, ...)))
+    for issue in report.issues:                # b3 — loop, unrolled to k=2
+        lines.append(DELIMITER.join((TAG_ISSUE, ...)))
+    return lines
+```
+
+### 2. Symbolic inputs
+
+One symbolic reference **R** for the report, and two symbolic non-negative
+integers for the sizes of its collections: **n** for `len(report.records)` and
+**m** for `len(report.issues)`. The field *values* are symbolic too, and they
+appear in no path condition — see finding 1.
+
+### 3. The execution tree
+
+Both loops bounded at the project's `k = 2`:
+
+| Path | Path condition | Lines returned |
+|---|---|---|
+| P1 | `R is None` | ValueError |
+| P2 | `R != None, n=0, m=0` | 1 |
+| P3 | `R != None, n=0, m=1` | 2 |
+| P4 | `R != None, n=0, m=2` | 3 |
+| P5 | `R != None, n=1, m=0` | 2 |
+| P6 | `R != None, n=1, m=1` | 3 |
+| P7 | `R != None, n=1, m=2` | 4 |
+| P8 | `R != None, n=2, m=0` | 3 |
+| P9 | `R != None, n=2, m=1` | 4 |
+| P10 | `R != None, n=2, m=2` | 5 |
+
+Ten paths at `k = 2`: one error leaf and the 3 × 3 cross product of the two
+bounded loop counts.
+
+### 4. Finding 1 — the path condition never mentions a field value
+
+Every constraint above is on `R is None`, on n, or on m. No field of the
+report, no field of a record and no field of an issue is compared anywhere —
+each is read, passed to `str()`, and joined.
+
+So the path condition partitions the input space **by shape only.** Two reports
+differing in every number, every name and every severity follow the same path
+and are indistinguishable to this analysis.
+
+**That is why this function's black-box suite carries the weight.** Symbolic
+execution can prove things about how many lines come out and in what order; it
+can prove nothing about whether the right value went into the right field,
+because no decision depends on any value. The line-count identity and the
+field-count invariants in `blackbox/random_testing/` are not redundant with
+this analysis — they cover exactly what it cannot reach.
+
+### 5. Finding 2 — the line count identity is provable, not sampled
+
+```
+len(serialise_report(report)) == 1 + n + m        for all n, m >= 0
+```
+
+**Proof.** The list is initialised with exactly one element. The first loop
+executes its body once per record and the body performs exactly one `append`.
+The second does the same per issue. There is no early return, no conditional
+append, no branch inside either body, and no path on which an element is
+removed. So the length is `1 + n + m` on every path. ∎
+
+This holds for **all** n and m, not merely the bounded cases above, because the
+argument is about the loop body rather than the iteration count. The
+random-based suite asserts the identity over hundreds of generated reports;
+this finding is why that assertion can never fail rather than merely why it has
+not.
+
+It is also sharp in both directions. An implementation that dropped a record,
+emitted a header line, or wrote a trailing blank would break it immediately —
+unusual for a length check, and the reason it was chosen as the strongest
+invariant available before US34 exists.
+
+### 6. Finding 3 — `k = 2` is sufficient here, and provably so
+
+The project's convention is to unroll loops twice, on the argument that two
+iterations expose an interaction between successive passes that one cannot.
+
+**Here nothing emerges at `k = 3` that `k = 2` does not already show, because
+neither loop body carries state.** Each iteration reads only its own element
+and the module's tag constants, and writes only one new list element. There is
+no accumulator, no comparison with a previous element, no index arithmetic, no
+mutation of anything an earlier iteration touched. Iteration *j*'s behaviour is
+independent of *j* and of every other iteration.
+
+Contrast **US02 `count_leading_spaces`**, where the loop maintained a running
+column count and the character at position *j* changed what position *j+1*
+meant. There, unrolling to `k = 2` was what exposed the interaction, and
+`k = 1` would have missed it.
+
+So the bound is honoured here as a convention rather than a necessity, and the
+ten paths are ten representatives of an infinite family whose members behave
+identically. Recorded because **reporting "100% path coverage at k = 2" without
+this argument would overstate what the bound bought.** It is verified by
+serialising each record alone and within a batch and asserting the lines are
+identical.
+
+### 7. Finding 4 — the grouping of the tags follows from sequencing alone
+
+The two loops are sequential statements, not nested and not interleaved, so
+every FUNC line is appended before every ISSUE line on every path. The output
+is always REPORT, then n FUNC lines in record order, then m ISSUE lines in
+issue order.
+
+No path exists on which the groups interleave or the REPORT line is not first.
+A reader can rely on the grouping without parsing ahead, which is what lets
+US34 `parse_record_line` work one line at a time.
+
+### 8. Finding 5 — total on every non-None report, and blind to one failure
+
+After b1, every operation is `str()` on a field and `str.join` on a tuple of
+strings. `str()` is total on every Python object, and `join` cannot fail on a
+tuple of strings. **No field value can make this function raise.**
+
+That totality is a mixed blessing, and it names the one failure the function
+cannot detect. A field that is `None` serialises as the four characters `None`
+and will parse back as the string `"None"` rather than as a missing value. US34
+cannot distinguish that from a function genuinely named `None`.
+
+The black-box suite therefore asserts that no field is ever the text `None`,
+which is a check on the **callers** — the review pipeline that builds the
+report — rather than on this function. This function is incapable of noticing,
+by construction.
+
+### 9. Finding 6 — `join` is injective exactly when no field contains the delimiter
+
+`DELIMITER.join(fields)` is inverted by `split(DELIMITER)` **if and only if** no
+element contains the delimiter. That is the precise precondition for US34's
+round trip, and it is a property of the *data*, not of either function.
+
+The format has no escaping, so the precondition is enforced nowhere. It holds
+today because every message reaching this function is built by a `rule_*`
+function from a measurement and a limit, and US21 finding 5 establishes that
+such messages contain only digits, spaces and fixed words.
+
+**The guarantee therefore lives three modules away from the format that depends
+on it.** A rule whose message interpolated a function name would break
+`parse_record_line` without changing a line of `core/storage.py`, and nothing
+in the type system or in this module's tests would notice. **US25
+`rule_duplication` is the candidate.**
+
+The limitation is pinned rather than worked around: a test asserts that a pipe
+in a message produces six fields where ISSUE expects five, and another asserts
+that no rule the project contains can produce one.
+
+### 10. Concolic walk
+
+Seeded with a report of **two records and one issue** — the shape a review of a
+small module actually produces.
+
+| It. | Input | Path | Collected PC | Negated | Next |
+|---|---|---|---|---|---|
+| 1 | `n=2, m=1` | P9 | `R!=None, n>=1, n>=2, m>=1, m<2` | `m<2` | `n=2, m=2` |
+| 2 | `n=2, m=2` | P10 | `R!=None, n>=1, n>=2, m>=2` | `m>=1` | `n=2, m=0` |
+| 3 | `n=2, m=0` | P8 | `R!=None, n>=1, n>=2, m=0` | `n>=2` | `n=1, m=0` |
+| 4 | `n=1, m=0` | P5 | `R!=None, n>=1, n<2, m=0` | `n>=1` | `n=0, m=0` |
+| 5 | `n=0, m=0` | P2 | `R!=None, n=0, m=0` | `R!=None` | `None` |
+| 6 | `None` | P1 | `R is None` | none | — |
+
+**Branch coverage in six steps; path coverage needs ten inputs.** The negations
+exercise every branch — the None check in both directions, and each loop
+entered and exited. After six iterations no unexplored branch remains.
+
+Path coverage at `k = 2` is **not** reached, and no sequence of negations would
+reach it. The bounded tree has ten leaves and the walk visits six: P1, P2, P5,
+P8, P9, P10. **P3, P4, P6 and P7 are never produced**, because each negation
+changes one loop count while carrying the other forward, so the walk traces a
+path through the grid rather than filling it. Reaching them requires enumerating
+the cross product directly, which is what §3 does.
+
+That is a structural property of the method, not an oversight: concolic
+exploration negates one branch at a time, and the unvisited leaves differ from
+visited ones in **both** coordinates. **So the two techniques are not
+substitutes here even for coverage, let alone for correctness.** The honest
+report for this story is: branch coverage complete by walk, path coverage
+complete by enumeration.
+
+**The step where the solver chose a size, not a number.** Iteration 1 negates
+`m < 2` and is handed `R != None and n >= 2 and m >= 2`, whose models are every
+pair of sizes with at least two of each. The solver's job is to produce *a
+shape*, and the elements filling it are entirely unconstrained — no path
+condition mentions a field, so any record and any issue will do.
+
+That is a different kind of step from every other walk in this project, where
+the solver reported a model of an arithmetic system and the number returned was
+the thing under test. Here the number returned is a length and the data is
+arbitrary. **A walk could satisfy every constraint with records whose every
+field was zero and never notice.** It is the clearest case in these write-ups
+of path exploration being blind to the thing the function exists to do:
+`serialise_report` turns fields into text, and the walk constrains how many
+lines of text and nothing about the fields.
+
+**A dropped sibling term, failing loudly.** Iteration 3 negates `m >= 1`,
+carrying `n >= 1, n >= 2` forward and dropping `m >= 2`. Keeping it would give
+`m >= 2 and m = 0`, unsatisfiable — so as in US13's walk the mistake fails
+loudly rather than producing a plausible wrong test.
+
+### 11. Coverage
+
+| Measure | Value |
+|---|---|
+| Paths in the bounded tree (`k = 2`) | 10 |
+| Paths tested | 10, by enumeration |
+| Paths reached by the concolic walk | **6 of 10** |
+| Branch outcomes | 6 of 6 — complete by walk |
+| Infeasible paths found | 0 among leaves; **1 among candidate prefixes** — `m >= 2 and m = 0` |
+| Concolic backtracking steps required | **0** |
+| Decisions taken on a field value | **0** |
+| Is `k = 2` necessary? | **No** — proved sufficient; no loop body carries state |
+| Failure modes the function cannot detect | **1** — a `None` field serialising as text |
+| Statement coverage of `serialise_report` | 100% |

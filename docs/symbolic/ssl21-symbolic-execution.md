@@ -656,3 +656,244 @@ expressions.
 | Statement coverage of `rule_params` | 100% |
 | Severities a rule can emit | **3 of 4** — INFO proved unreachable |
 | Defects raised | **1** — the agreed `validate` fix should reject limits below **3** |
+
+---
+
+## US21 — `core.rules.rule_length(loc, limit, line)`
+
+Written 1 December 2026, Sprint 2 day 6. Owner: Saaket (ssl21), 5 points.
+
+The fourth rule of the shape US19 established, and the first function in this
+project where **how many paths are feasible depends on the value of an input.**
+
+### 1. The function, with branches labelled
+
+```python
+def rule_length(loc, limit, line):
+    if loc < 0:                                # b1
+        raise ValueError(...)
+    if limit < 1:                              # b2
+        raise ValueError(...)
+    if loc <= limit:                           # b3
+        return None
+    severity = classify_severity(loc, limit)   # inlined below
+    message = "%d lines exceeds limit %d" % (loc, limit)
+    return Issue(CODE_LENGTH, severity, line, message)
+```
+
+`classify_severity`, inlined per the project's convention since US19:
+
+```python
+    if actual < 0:                             # c1
+        raise ValueError(...)
+    if limit < 1:                              # c2
+        raise ValueError(...)
+    if actual <= limit:                        # c3
+        return INFO
+    if actual <= limit + limit // 2:           # c4
+        return MINOR
+    if actual < 2 * limit:                     # c5
+        return MAJOR
+    return CRITICAL
+```
+
+### 2. Symbolic inputs
+
+Two symbolic integers that matter: **V** for `loc`, **L** for `limit`. The
+third argument, `line`, is symbolic and appears in no path condition — see
+finding 6.
+
+### 3. The execution tree
+
+| Path | Path condition | Witness | Returns |
+|---|---|---|---|
+| P1 | `V < 0` | `(-1, 50)` | ValueError, names `loc` |
+| P2 | `V >= 0, L < 1` | `(60, 0)` | ValueError, names `limit` |
+| P3 | `V >= 0, L >= 1, V <= L` | `(50, 50)` | `None` |
+| P4 | `V > L, V <= L + L//2` | `(51, 50)` | Issue, MINOR |
+| P5 | `V > L + L//2, V < 2L` | `(90, 50)` | Issue, MAJOR |
+| P6 | `V >= 2L` | `(100, 50)` | Issue, CRITICAL |
+| — | `V > L` **and** `V < 0` | none | **INFEASIBLE** (c1) |
+| — | `V > L` **and** `L < 1` | none | **INFEASIBLE** (c2) |
+| — | `V > L` **and** `V <= L` | none | **INFEASIBLE** (c3) |
+
+Nine leaves, **six feasible.** P4–P6 carry `V >= 0, L >= 1` implicitly, since
+`V > L >= 1` implies both.
+
+### 4. Finding 1 — inlining introduces three leaves no input can reach
+
+All three of `classify_severity`'s non-banding leaves are dead through this
+caller: the rule has already validated both arguments, and it calls the callee
+only on the branch where `V > L`.
+
+**The unreachable fraction is not a defect and not coverage debt** — it is the
+cost of a callee safe to call from anywhere, paid by a caller that has already
+established its preconditions. `classify_severity` is reached from four rules
+and from `reachable_severities`, and only one of those five callers could omit
+the validations.
+
+The same result was proved for the rule shape at US22. This is its fourth
+instance and the first where it was **predicted before the analysis rather than
+discovered by it** — which is the point of writing the shape down as a contract
+at US22 rather than treating the repetition as coincidence.
+
+### 5. Finding 2 — INFO is unreachable through the entire rule engine
+
+The argument generalises. Every `rule_*` function returns `None` rather than
+calling the callee when the measurement is within its limit, so **no Issue the
+tool can construct via a rule ever carries INFO.**
+
+One of the four severity constants is structurally absent from every report.
+The severity scale has four values and the rule engine can emit three. INFO
+exists for `classify_severity`'s own contract — a measurement within its limit
+is informational — and nothing in the pipeline consumes it.
+
+Verified by exhausting all four rules over every limit from 1 to 19 in
+`ssl21/test/whitebox/symbolic_execution/`, alongside a direct call showing the
+callee *can* return INFO when not reached through a rule.
+
+### 6. Finding 3 — how many paths are feasible depends on the value of L
+
+This is the finding that distinguishes this function from every other one
+analysed in this project. **P4's and P5's feasibility is not a property of the
+code alone.**
+
+P4 requires an integer V with `L < V <= L + L//2`, which needs `L // 2 >= 1`,
+so **P4 is infeasible when `L = 1`.**
+
+P5 requires an integer V with `L + L//2 < V < 2L`, which needs
+`L − L//2 >= 2`. For even L that is `L >= 4`; for odd L it is
+`(L + 1)/2 >= 2`, so `L >= 3`. Combining: **P5 is infeasible for `L` in
+`{1, 2}`.**
+
+| L | Feasible severities | Feasible paths |
+|---|---|---|
+| 1 | CRITICAL only | 4 |
+| 2 | MINOR, CRITICAL | 5 |
+| 3+ | MINOR, MAJOR, CRITICAL | 6 |
+
+A structurally identical program has four, five or six feasible paths depending
+on one input. **Path coverage is usually reported as a property of a function;
+here it is a property of a function *and a configuration*.**
+
+This is the same fact the defect fix merged on 30 November reports at runtime.
+`reachable_severities(L)` returns exactly the second column, and
+`MIN_SOUND_LIMIT = 3` is the smallest L for which the table is full.
+`Thresholds.validate` now refuses `L = 1`, so the first row is unreachable
+through configuration and reachable by a direct call — which is why
+`reachable_severities(1)` remains computable and remains tested.
+
+### 7. Finding 4 — the MINOR bound does not scale, and no integer exploits the gap
+
+`L + L // 2` applies the floor to the limit before the comparison, so the bound
+is not a fixed multiple of L:
+
+| L | MINOR ends at | Doubled from the row above |
+|---|---|---|
+| 3 | 4 | — |
+| 6 | 9 | 8 |
+
+The band at `L = 6` is one wider than the band at `L = 3` doubled. Scaling
+invariance survives anyway: for odd L the bound is already `(3L − 1)/2`, the
+largest integer below `3L/2`, so the slack the truncation opens is strictly
+less than one and **no integer measurement can occupy it.**
+
+Contrast US03 finding 5, where `(W × f) // (L × f) == W // L` holds *exactly*,
+because the floor is applied after the division and the factor cancels. The two
+functions differ only in where the floor sits relative to the multiplication,
+and that placement decides whether the invariance is exact or merely lucky.
+
+Checked exhaustively rather than assumed, because lucky invariance is the kind
+that breaks when a bound is edited.
+
+### 8. Finding 5 — the message is a function of V and L alone
+
+The Issue's message is built by one format string from the two measurements. It
+contains no field supplied by a caller, no file name and no function name, so
+the set of producible messages contains no character outside digits, spaces and
+the fixed words.
+
+**US33's storage format depends on this.** Pipe-delimited lines with no
+escaping are invertible only when no field contains a pipe, and the guarantee
+comes from the producers rather than from the format. This finding is that
+guarantee for one of the four rules; the black-box suite asserts it for all four
+over every limit from 1 to 19.
+
+It also identifies what would break the format: a rule whose message
+interpolated a *name*. **US25 `rule_duplication` is the candidate**, and that
+is the note for whoever writes it.
+
+### 9. Finding 6 — `line` is symbolically free on every path
+
+The third argument appears in no path condition. It is validated nowhere,
+compared nowhere, and copied into the Issue unchanged, so every path condition
+above constrains two variables while the function takes three.
+
+That is deliberate: the rule trusts the scanner on line numbering. The cost is
+that a scanner defect producing line 0 or a negative line would be carried into
+the report silently, and **no test of this function could detect it.** The
+honest place for that check is `scan_file` (US09), where line numbers are
+produced.
+
+### 10. Concolic walk
+
+Seeded with `(80, 50, 7)` — an 80-line function against the default
+`function_loc_limit` of 50, the measurement this rule was written to report.
+
+| It. | Input | Path | Collected PC | Negated | Next |
+|---|---|---|---|---|---|
+| 1 | `(80, 50, 7)` | P5 | `V>=0, L>=1, V>L, V>L+L//2, V<2L` | `V<2L` | `(100, 50, 7)` |
+| 2 | `(100, 50, 7)` | P6 | `..., V>=2L` | `V>L+L//2` | `(75, 50, 7)` |
+| 3 | `(75, 50, 7)` | P4 | `V>=0, L>=1, V>L, V<=L+L//2` | `V>L` | `(50, 50, 7)` |
+| 4 | `(50, 50, 7)` | P3 | `V>=0, L>=1, V<=L` | `L>=1` | `(50, 0, 7)` |
+| 5 | `(50, 0, 7)` | P2 | `V>=0, L<1` | `V>=0` | `(-1, 50, 7)` |
+| 6 | `(-1, 50, 7)` | P1 | `V<0` | none | — |
+
+Six iterations, six paths, **100% coverage of the feasible paths with no
+backtracking.**
+
+**The walk proves the three infeasible leaves are unreachable.** Every branch
+in the inlined program is negated exactly once over the six iterations, and no
+negation produces an input reaching them. There is no step at which the solver
+was handed a system reaching those leaves and declined to solve it — the
+systems are unsatisfiable, so no model exists.
+
+That is stronger than the branch-coverage file can state. There the argument is
+"no test covers these, and here is why"; here it is "the exploration is
+exhaustive and they did not appear." **Concolic testing cannot normally prove a
+negative, and it can here only because the tree is finite and loop-free.**
+
+**The step that depended on an input value, not on the code.** Iterations 1–3
+explore P4, P5 and P6, and that exploration is only possible because the seed
+carried `L = 50`. A walk seeded with `(3, 1, 7)` would have `L = 1` throughout,
+where both P4 and P5 are infeasible; it would reach four paths, terminate, and
+report complete coverage of a four-path program. A seed with `L = 2` reaches
+five.
+
+**So the number of paths this technique can discover is a function of the
+seed**, and a seed that looks harmless produces a smaller program to explore.
+Nothing in the method warns about this, and no coverage figure computed from
+such a walk would look deficient. This is the most consequential thing either
+white-box technique found in this story: the symbolic analysis derives the
+limitation from the bounds, and the walk shows what it costs a tester who does
+not know it.
+
+**What the walk cannot reach.** One input per severity band. The bands are
+intervals — MINOR holds 25 values at `L = 50` — and the walk says nothing about
+their interiors, nor about the scaling invariance, nor about agreement with the
+other three rules.
+
+### 11. Coverage
+
+| Measure | Value |
+|---|---|
+| Leaves in the inlined tree | 9 |
+| Feasible paths | 6 |
+| Paths tested | 6 of 6 feasible |
+| Infeasible paths found | **3** — c1, c2 and c3 all dead through this caller |
+| Severity values unreachable through the rule engine | **1** — INFO |
+| Feasible path count at `L = 1` / `L = 2` / `L >= 3` | **4 / 5 / 6** |
+| Concolic backtracking steps required | **0** |
+| Arguments appearing in no path condition | **1** — `line` |
+| Branch outcomes | 10 of 10 reachable |
+| Statement coverage of `rule_length` | 100% |

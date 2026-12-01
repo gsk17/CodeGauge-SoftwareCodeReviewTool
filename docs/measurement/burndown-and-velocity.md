@@ -59,7 +59,7 @@ Ideal burn 6.3 points per day.
 | 3 | Thu 26 Nov | 44.1 | 44 | 19 | US04, US14, US22, US31 merged. **Level with the ideal line for the first time in any sprint** - the step is four stories closing together, not a change of pace |
 | 4 | Fri 27 Nov | 37.8 | 44 | 0 | cycle 2 opens - US03, US13, US21, US33 started; the `Thresholds.validate` defect fix committed separately, no points |
 | 5 | Mon 30 Nov | 31.5 | 44 | 0 | all four cycle-2 implementations written; nothing merged, so the 0/100 rule pays nothing. `serialise_report` moved to `core/storage.py`, where the backlog had always placed it |
-| 6 | Tue 1 Dec | 25.2 | _ | _ | |
+| 6 | Tue 1 Dec | 25.2 | 26 | 18 | US03, US13, US21, US33 merged in #54-#57. **Level with the ideal line for the second time this sprint**; the whole runtime reaches 100% statement coverage, 315 statements |
 | 7 | Wed 2 Dec | 18.9 | _ | _ | |
 | 8 | Thu 3 Dec | 12.6 | _ | _ | |
 | 9 | Fri 4 Dec | 6.3 | _ | _ | |
@@ -101,10 +101,10 @@ must finish all nine of their stories:
 
 | Member | Sprint 1 | Sprint 2 | Sprint 3 | Total (target 48) |
 |---|---|---|---|---|
-| Gunjan (M1, scanner) | **9/9** | 3/11 | /26 | 12/46 |
-| Kasam (M2, complexity) | **13/13** | 5/18 | /24 | 18/55 |
-| Saaket (M3, rules) | **18/18** | 3/13 | /16 | 21/47 |
-| Harshita (M4, scoring) | **16/16** | 8/21 | /11 | 24/48 |
+| Gunjan (M1, scanner) | **9/9** | 6/11 | /26 | 15/46 |
+| Kasam (M2, complexity) | **13/13** | 10/18 | /24 | 23/55 |
+| Saaket (M3, rules) | **18/18** | 8/13 | /16 | 26/47 |
+| Harshita (M4, scoring) | **16/16** | 13/21 | /11 | 29/48 |
 
 ## 6. Plotting the charts for the report and the video
 

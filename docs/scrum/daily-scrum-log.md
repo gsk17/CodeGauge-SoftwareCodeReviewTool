@@ -1310,3 +1310,188 @@ which is the number the decision has to be made against.
 - Today: US33 white-box cases
 - Impediments: none. US34 starts 2 December and opens with the round-trip test,
   which is the invariant day 4 recorded as unassertable
+
+---
+
+## 2026-12-01 (Sprint 2, day 6)
+
+### Cycle 2 closed. 18 points, and the whole runtime reaches 100% coverage.
+
+Four stories merged in rotation — PRs #54 to #57 — closing US03, US13, US21 and
+US33. **37 of Sprint 2's 63 points are now closed and 26 remain against an
+ideal of 25.2**, level with the burn line for the second time this sprint.
+
+| Member | Story | Points | Module | Merged by |
+|---|---|---|---|---|
+| Gunjan | US03 `depth_from_indent` | 3 | `core/line_metrics.py` | Kasam, #54 |
+| Kasam | US13 `nesting_penalty` | 5 | `core/complexity.py` | Saaket, #55 |
+| Saaket | US21 `rule_length` | 5 | `core/rules.py` | Harshita, #56 |
+| Harshita | US33 `serialise_report` | 5 | `core/storage.py` | Gunjan, #57 |
+
+Commit 3 added twelve white-box files — branch coverage, symbolic execution and
+a concolic walk per story — plus a section in each member's
+`docs/symbolic/` write-up. **The suite went from 745 to 994 tests**, and
+`core/` and `model/` together reach **315 statements at 100%, every file**.
+
+The 100% figure is worth stating precisely, because it is easy to overclaim.
+It is statement coverage of the runtime packages, reached mid-sprint with a
+commit history showing when each line was first covered, not reconstructed at
+the end. It is **not** a claim that the functions are correct: US33's analysis
+below is a case where every statement runs and the technique still cannot see
+what the function is for.
+
+### Four findings, and the pattern across them
+
+Every one of today's four analyses found something a test written from the
+specification could not have found. They are not the same kind of finding.
+
+**US21 — the number of feasible paths depends on an input value.** Inlining
+`classify_severity` gives nine leaves. MINOR needs an integer in
+`(L, L + L//2]`, which requires `L >= 2`; MAJOR needs one in
+`(L + L//2, 2L)`, which requires `L >= 3`. So:
+
+| limit | feasible severities | feasible paths |
+|---|---|---|
+| 1 | CRITICAL only | 4 |
+| 2 | MINOR, CRITICAL | 5 |
+| 3+ | all three | 6 |
+
+A structurally identical program has four, five or six feasible paths depending
+on one argument. **A concolic walk seeded with `limit = 1` would explore four
+paths, terminate, and report complete coverage of a four-path program** — and
+no coverage figure computed from it would look deficient.
+
+This is the same gap yesterday's `validate` fix reports at runtime, derived
+independently from the band inequalities rather than from the retrospective's
+argument. Two routes to the same fact in two days is the strongest evidence
+this project has that the symbolic work is doing something the tests cannot.
+
+**US13 — an operator choice invisible to every possible black-box test.**
+`charged > CAP` and `charged >= CAP` return the identical number for every input
+in the domain; verified by running both side by side over limits 1–14 and depths
+0–59. What differs is which leaf claims `depth - limit == 5`. **No mutation of
+that operator would be caught by any assertion on output.**
+
+The walk also produced the one boundary a solver derived rather than confirmed:
+the source says 25, the input where behaviour changes is `limit + 6`, and the
+negation found the second from the first.
+
+**US03 — the same hazard as US04, with the opposite freedom.** Both guard a
+division. US04's `counted == 0` is interchangeable with `<= 0`, because its
+earlier validations make the alternative unsatisfiable. US03's
+`spaces_per_level < 1` is not: substituting `== 0` lets `(8, -2)` reach the
+division and return depth −4, which `rule_nesting` would silently accept as
+acceptable. **A guard cannot be judged apart from the path condition above it**,
+and the pair is the clearest demonstration of it in the project.
+
+**US33 — branch coverage and path coverage come apart.** The concolic walk
+reaches every branch in six steps and only six of the ten bounded paths. The
+four it misses differ from visited leaves in *both* loop counts, and no sequence
+of single-branch negations can reach them. Path coverage there is complete by
+enumeration, not by walk — so **the two techniques are not substitutes even for
+coverage**, which is a sharper statement than the usual one about them finding
+different defects.
+
+### Flooring is now a project convention
+
+Three functions floor a derived measure on the same argument:
+`comment_ratio_percent`, the `classify_severity` bands, and today's
+`depth_from_indent`. The argument is that a derived measure must never overstate
+what it measured, because over-reporting invents a finding while under-reporting
+merely misses one, and an invented finding costs a reviewer's credibility.
+
+US03 quantified it: at a 4-space convention, flooring and rounding disagree for
+**half of all widths**. That moves the convention from a defensible preference
+to a decision that changes the answer most of the time, and it should be stated
+once in the report rather than restated in each docstring.
+
+### What `k = 2` bought, and what it did not
+
+US33 is the first loop since US02 and the first where the unrolling bound is
+honoured as a convention rather than a necessity. Neither loop body carries
+state — no accumulator, no comparison with a previous element, no index
+arithmetic — so iteration *j* behaves independently of *j*, and nothing emerges
+at `k = 3` that `k = 2` does not show. Proved by serialising each record alone
+and in a batch and asserting the lines are identical.
+
+Contrast US02 `count_leading_spaces`, where the loop maintained a running column
+count and `k = 1` would have missed the interaction. **Reporting "100% path
+coverage at k = 2" without that argument would overstate what the bound
+bought**, and the write-up says so.
+
+### Cycle 3 opens tomorrow, and it is the heavy one
+
+The last four Sprint 2 stories are **26 points against cycle 2's 18**, and the
+character of the work changes:
+
+| Member | Story | Points | Why it is not more of the same |
+|---|---|---|---|
+| Gunjan | US08 `count_parameters` | 5 | the last scanner piece before `scan_file` |
+| Kasam | US17 `duplicate_block_score` | 8 | the first function comparing across blocks rather than measuring one |
+| Saaket | US23 `rule_comment_ratio` | 5 | the first rule on a *minimum* rather than a maximum |
+| Harshita | US34 `parse_record_line` | 8 | must reject a corrupt line without destroying a history |
+
+Three working days remain — 2, 3 and 4 December — and the sprint closes on day
+9 as Sprint 1 did. **There is no slack.** Sprint 1 absorbed a completely lost
+day and still finished early, but that sprint averaged three points a story;
+cycle 3 averages 6.5.
+
+**US23 is the one to watch for a surprise.** Every rule so far fires when a
+measurement exceeds a limit. `comment_ratio_min` is a floor, so the comparison
+inverts, and `comment_ratio_min` is also the one threshold the `validate` fix
+deliberately exempted from the severity floor — because it is compared directly
+and never banded. Whether `rule_comment_ratio` can use `classify_severity` at
+all is an open question, and if it cannot, the four-rule shape stops being
+universal in its fifth instance.
+
+### US34 opens with the round-trip test
+
+Recorded on day 4 as an invariant that could not be asserted, and repeated here
+because tomorrow is when it becomes writable. `serialise_report` produces lines;
+`parse_record_line` consumes them; the property that matters is that parsing the
+output reconstructs the report.
+
+**It is the first thing US34's random suite should contain**, and the precondition
+is already documented: `join` is invertible by `split` if and only if no field
+contains the delimiter, which holds today only because every message is built by
+a `rule_*` function from two integers. The guarantee lives three modules from the
+format that depends on it.
+
+### Stand-up
+
+**Gunjan**
+- Since yesterday: US03 merged in #54. 53 tests, `core/line_metrics.py` at 100%.
+  Reviewed and merged Harshita's US33
+- Tomorrow: US08 `count_parameters` — failing tests in both black-box packages,
+  opening cycle 3
+- Impediments: none. US08 is the last piece `scan_file` needs, and `scan_file`
+  is the keystone for Task 9, which still has no story and no sprint slot
+
+**Kasam**
+- Since yesterday: US13 merged in #55. 61 tests, `core/complexity.py` at 100%.
+  The cap operator is pinned as equivalent over the whole domain, so a future
+  reader does not have to re-derive why it is `>` and not `>=`. Reviewed and
+  merged Gunjan's US03
+- Tomorrow: US17 `duplicate_block_score` — failing tests
+- Impediments: none flagged, but US17 is the first function that has to compare
+  one block of lines against another rather than measure a single thing, so the
+  black-box partitions will not follow the shape of the previous eight
+
+**Saaket**
+- Since yesterday: US21 merged in #56. 69 tests, `core/rules.py` at 100%. The
+  symbolic analysis derived the small-limit band collapse from the inequalities,
+  independently of the retrospective argument that produced yesterday's fix.
+  Reviewed and merged Kasam's US13
+- Tomorrow: US23 `rule_comment_ratio` — failing tests
+- Impediments: none yet. US23 compares against a minimum, so the rule shape may
+  not transfer and `classify_severity` may not apply; raising it today rather
+  than discovering it in the implementation
+
+**Harshita**
+- Since yesterday: US33 merged in #57 from `core/storage.py`, the module the
+  backlog had always specified. 66 tests, 100%. Reviewed and merged Saaket's
+  US21 — the band collapse his analysis found is the same one my review of #51
+  argued about, reached from the other direction
+- Tomorrow: US34 `parse_record_line`, opening with the round-trip test against
+  US33
+- Impediments: none

@@ -743,3 +743,227 @@ invalid one.
 | Branch outcomes | 8 of 8 |
 | Statement coverage of `parameter_count_rating` | 100% |
 | Cross-module findings | **1** — `P = 2L` is MANY and CRITICAL at once, for every limit |
+
+---
+
+## US13 — `core.complexity.nesting_penalty(depth, limit)`
+
+Written 1 December 2026, Sprint 2 day 6. Owner: Kasam (khm12), 5 points.
+
+The first function in this project whose **operator choice is unobservable in
+behaviour and load-bearing in structure.**
+
+### 1. The function, with branches labelled
+
+```python
+def nesting_penalty(depth, limit):
+    if depth < 0:                              # b1
+        raise ValueError(...)
+    if limit < 1:                              # b2
+        raise ValueError(...)
+    if depth <= limit:                         # b3
+        return 0
+    charged = (depth - limit) * NESTING_PENALTY_PER_LEVEL
+    if charged > NESTING_PENALTY_CAP:          # b4
+        return NESTING_PENALTY_CAP
+    return charged
+```
+
+### 2. Symbolic inputs
+
+Two symbolic integers: **D** for `depth`, **L** for `limit`, with the derived
+term **C = (D − L) × 5** for the charge. The constants 5 and 25 are concrete.
+
+### 3. The execution tree
+
+| Path | Path condition | Witness | Returns |
+|---|---|---|---|
+| P1 | `D < 0` | `(-1, 3)` | ValueError, names `depth` |
+| P2 | `D >= 0, L < 1` | `(5, 0)` | ValueError, names `limit` |
+| P3 | `D >= 0, L >= 1, D <= L` | `(3, 3)` | `0` |
+| P4 | `D >= 0, L >= 1, D > L, C > 25` | `(10, 3)` | `25` |
+| P5 | `D >= 0, L >= 1, D > L, C <= 25` | `(8, 3)` | `C` |
+
+Five leaves, five paths, no infeasible combinations.
+
+### 4. Finding 1 — P4's path condition reduces to a single integer inequality
+
+```
+(D - L) * 5 > 25   <=>   D - L > 5   <=>   D - L >= 6
+```
+
+the last step because D and L are integers. So **the cap binds from exactly
+six levels over**, and P5 holds the overshoots 1 through 5.
+
+The constant `25` in the source and the constant `6` in the behaviour are not
+the same number, and nothing in the code states the second one. "Capped at
+twenty-five" describes the *output*; the input at which capping starts is
+`limit + 6`, derived. A reader checking the implementation against the story
+has to perform this division to find out where the behaviour changes.
+
+### 5. Finding 2 — P5 can return the cap value, so the result does not identify the path
+
+| Overshoot | Arithmetic | b4 | Leaf | Returns |
+|---|---|---|---|---|
+| 5 | 25 | FALSE | P5 | 25 |
+| 6 | 30 | TRUE | P4 | 25 |
+
+**Both leaves return 25**, and P5 reaches it without the cap being involved.
+
+No assertion on the return value can establish which branch ran. A suite
+asserting `== 25` for inputs it believes to be capped may be exercising P5
+throughout and never entering P4 at all. This is the finding the black-box
+suite records as a limitation it cannot resolve
+(`test_r5_and_r6_are_indistinguishable_from_the_result`); branch coverage
+resolves it by selecting inputs from the path conditions instead, using
+`limit + 7` for TRUE and `limit + 5` for FALSE.
+
+It is also why the two partitions were kept separate in the black-box analysis
+rather than merged on the grounds of returning the same number. **Partitions
+are sets of inputs treated alike by the specification, and these two are
+treated differently by the code.**
+
+### 6. Finding 3 — `>` and `>=` at b4 are observationally equivalent and structurally different
+
+Substituting `C >= 25` for `C > 25` moves one input between leaves:
+
+| Operator | P5 holds | P4 holds |
+|---|---|---|
+| `>` | `D - L` in `{1..5}` | `D - L >= 6` |
+| `>=` | `D - L` in `{1..4}` | `D - L >= 5` |
+
+**Every input returns the same number under both.** Under `>` the overshoot of
+five is served by the arithmetic; under `>=` it is served by the cap; the
+arithmetic at that point produces exactly the cap value. There is no input that
+distinguishes the two, so no black-box test can prefer one, and **no mutation
+of this operator would be caught by any assertion on output.**
+
+What changes is the partition of the input space, and therefore the branch
+counts. Under `>=`, P4 absorbs an input that is not an overshoot of the cap —
+it is an exact hit — and P5 shrinks from five overshoots to four.
+
+The implementation uses `>` so that P5 covers the whole uncapped range and P4
+covers only genuine excess. The equivalence is verified exhaustively in
+`khm12/test/whitebox/symbolic_execution/` by running both operators over the
+domain and asserting agreement, rather than being argued and left.
+
+### 7. Finding 4 — on P4 and P5 the function depends on one variable, not two
+
+`C = (D − L) × 5` mentions D and L only through their difference, and b4 tests
+C alone. Across both charging leaves the two-dimensional input space collapses
+onto the line `D − L = k`:
+
+```
+nesting_penalty(D + s, L + s) == nesting_penalty(D, L)     for every shift s
+                                                            keeping L + s >= 1
+```
+
+This is an **exact algebraic property, not an approximation**, which is what
+makes the random-based suite's `test_only_the_overshoot_matters` a proof
+obligation rather than a sampling heuristic. A defect in which the penalty
+depended on absolute depth — charging more for depth 9 against limit 3 than for
+depth 16 against limit 10 — is caught by one invariant rather than needing a
+grid of cases.
+
+P3 breaks the collapse at its edge: shifting out of P3 into P5 changes the
+answer from 0 to 5, so the property holds only while both inputs stay in the
+charging region or both stay within their limits.
+
+### 8. Finding 5 — the reachable range is six values out of an infinite domain
+
+Solving the leaves: P3 gives `0`, P5 gives `5(D − L)` for `D − L` in `{1..5}`,
+P4 gives `25`. The function's entire image is
+
+```
+{0, 5, 10, 15, 20, 25}
+```
+
+The map is massively non-injective, deliberately: every overshoot of six or
+more collapses onto 25. A function nested nine levels deep and one nested
+thirty levels deep are charged identically — information discarded on the
+ground that past some depth the exact figure stops being actionable, and the
+nesting *issue* rather than the penalty is what a reviewer should read.
+
+The cap is also of the same order as the weights it will be combined with — 25
+against a CRITICAL issue's 15 — so the ceiling is comparable with the other
+penalties in `score_from_issues` rather than dominating them.
+
+### 9. Finding 6 — P3's extent depends on the limit, and is never empty
+
+P3's condition is `0 <= D <= L`, covering `L + 1` depths. At the smallest limit
+`Thresholds.validate` now permits, `L = 2`, that is `{0, 1, 2}`; at `L = 10` it
+is eleven depths. P3 is non-empty for every valid limit, because `D = 0` always
+satisfies it — an unnested function is free whatever the configuration.
+
+### 10. Concolic walk
+
+Seeded with `(6, 3)` — three levels past the default nesting limit, the kind of
+function the rule actually fires on.
+
+| It. | Input | Path | Collected PC | Negated | Next |
+|---|---|---|---|---|---|
+| 1 | `(6, 3)` | P5 | `D>=0, L>=1, D>L, C<=25` | `C<=25` | `(9, 3)` |
+| 2 | `(9, 3)` | P4 | `D>=0, L>=1, D>L, C>25` | `D>L` | `(3, 3)` |
+| 3 | `(3, 3)` | P3 | `D>=0, L>=1, D<=L` | `L>=1` | `(3, 0)` |
+| 4 | `(3, 0)` | P2 | `D>=0, L<1` | `D>=0` | `(-1, 3)` |
+| 5 | `(-1, 3)` | P1 | `D<0` | none | — |
+
+Five iterations, five paths, **100% path coverage with no backtracking.**
+
+**The step where an incorrect prefix fails loudly.** Iteration 2 negates
+`D > L`; the prefix is `D >= 0, L >= 1`, and `C > 25` must be dropped because
+it belonged to the negated branch's sibling. A solver carrying it forward would
+be handed
+
+```
+D >= 0  and  L >= 1  and  D <= L  and  (D - L) * 5 > 25
+```
+
+which is **unsatisfiable**: `D <= L` gives `D − L <= 0`, so `C <= 0`, which
+cannot exceed 25. The incorrect prefix has no model at all.
+
+That is a materially better failure mode than US04's, where the wrong prefix
+was satisfiable, produced a passing test, and left a walk that looked correct
+while resting on a constraint the program never asserted. Here the mistake
+cannot be made silently — the solver returns UNSAT and the walk stops.
+
+**Whether a prefix error is caught therefore depends on the function's
+geometry, not on the method.** Three walks in this project make the same
+mistake available; one of them refuses it. Recorded because it would be easy to
+conclude from this walk alone that the technique is self-checking.
+
+**The step that produced a boundary the author had not written down.**
+Iteration 1 negates `C <= 25` and is handed
+
+```
+D >= 0  and  L >= 1  and  D > L  and  (D - L) * 5 > 25
+```
+
+Dividing through gives `D − L >= 6` over the integers, and with L fixed at the
+seed's 3 the smallest model is `(9, 3)`. The constant in the source is 25; the
+input at which behaviour changes is `limit + 6`; **the walk found the second
+from the first.** This is the one place in the project where a concolic step
+derived a boundary rather than confirming one the author already knew.
+
+`(9, 3)` is chosen because it is the boundary of the negated predicate — the
+first input at which the cap actually binds. A walk returning `(40, 3)` would
+reach the same leaf and never test where the behaviour changes.
+
+**What the walk cannot reach.** P5 admits five distinct overshoots returning 5,
+10, 15, 20 and 25, and the walk visits exactly one. Findings 4 to 6 are
+properties *within* leaves rather than between them.
+
+### 11. Coverage
+
+| Measure | Value |
+|---|---|
+| Paths in the tree | 5 |
+| Paths tested | 5 |
+| Infeasible paths found | 0 among the leaves; **1 among the candidate prefixes** — `D <= L and C > 25` |
+| Concolic backtracking steps required | **0** |
+| Negations whose incorrect prefix would be UNSAT | **1** — iteration 2 |
+| Boundaries derived by the solver rather than supplied | **1** — `limit + 6` |
+| Leaves sharing a return value | **2** — P4 and P5 both return 25 |
+| Operator choices invisible to black-box testing | **1** — b4's `>` versus `>=` |
+| Branch outcomes | 8 of 8 |
+| Statement coverage of `nesting_penalty` | 100% |

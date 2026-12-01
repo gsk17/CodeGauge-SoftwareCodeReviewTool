@@ -808,3 +808,214 @@ random-based black-box suite sampling P4 exists alongside it.
 | Branch outcomes | 6 of 6 |
 | Statement coverage of `comment_ratio_percent` | 100% |
 | Behaviour inside the arithmetic leaf | 3 solved boundaries, none reachable by path exploration |
+
+---
+
+## US03 — `core.line_metrics.depth_from_indent(indent_spaces, spaces_per_level)`
+
+Written 1 December 2026, Sprint 2 day 6. Owner: Gunjan (gsk17), 3 points.
+
+After US01 (string properties), US02 (a loop needing k=2 unrolling) and US04
+(linear arithmetic over two integers), this is the smallest path set in the
+project — and the one where that count is most misleading.
+
+### 1. The function, with branches labelled
+
+```python
+def depth_from_indent(indent_spaces, spaces_per_level=DEFAULT_SPACES_PER_LEVEL):
+    if indent_spaces < 0:                      # b1
+        raise ValueError(...)
+    if spaces_per_level < 1:                   # b2
+        raise ValueError(...)
+    return indent_spaces // spaces_per_level   # the only computing leaf
+```
+
+### 2. Symbolic inputs
+
+Two symbolic integers: **W** for `indent_spaces`, **L** for `spaces_per_level`.
+No derived terms. The default value of the second argument is a concrete 4 and
+is not symbolic; a call omitting it is the slice `L = 4` of the tree below.
+
+### 3. The execution tree
+
+| Path | Path condition | Witness | Returns |
+|---|---|---|---|
+| P1 | `W < 0` | `(-1, 4)` | ValueError, names `indent_spaces` |
+| P2 | `W >= 0, L < 1` | `(8, 0)` | ValueError, names `spaces_per_level` |
+| P3 | `W >= 0, L >= 1` | `(8, 4)` | `W // L` |
+
+Three leaves, three paths, **no infeasible combinations** — the tree is a chain,
+so each path condition simply extends its predecessor's negation.
+
+### 4. Finding 1 — the fewest paths and the largest leaf
+
+P3's path condition is satisfied by every non-negative width and every
+convention of 1 or more, which is essentially the whole input domain, and P3
+contains the entire measurement.
+
+This inverts the usual relationship between structural coverage and confidence.
+A function with many paths rewards path-based testing; this one punishes it,
+because visiting every leaf establishes only that two validations fire.
+Findings 3 to 6 are all *within* P3 and none is reachable by a technique that
+stops when every leaf has been seen.
+
+### 5. Finding 2 — `L < 1` is load-bearing, where US04's `N == 0` was not
+
+Both functions guard a division, and the pair is the clearest illustration in
+these write-ups that **a guard cannot be judged apart from its path
+condition.**
+
+US04's guard is `counted == 0`. Finding 2 of that analysis showed `== 0` and
+`<= 0` are interchangeable there, because b1 and b2 had already made `N < 0`
+unsatisfiable. The choice was free.
+
+Here the equivalent substitution is a defect. Nothing above b2 constrains the
+sign of L, so `L == 0` would leave `L < 0` satisfiable and reaching the
+division. Python floors toward negative infinity:
+
+| Input | `W // L` | Meaning |
+|---|---|---|
+| `(8, -2)` | `-4` | a negative nesting depth |
+| `(8, -5)` | `-2` | |
+| `(3, -4)` | `-1` | an unindented line at depth -1 |
+
+A negative depth flows into `rule_nesting`, which compares against a limit of
+at least 1, so every such line would be reported as acceptable. **The
+measurement would be wrong in the direction that produces silence**, which is
+the worse direction for a review tool.
+
+### 6. Finding 3 — the result is 0 for exactly L inputs
+
+Solving rather than sampling:
+
+```
+W // L == 0   <=>   0 <= W < L
+```
+
+Depth 0 is returned for `W` in `{0, 1, ..., L-1}` — **L distinct widths.** At
+the project's convention of 4 that is `{0, 1, 2, 3}`: a line indented three
+spaces is at top level.
+
+Every depth `d >= 1` is likewise returned for exactly L widths, the band
+`[dL, dL + L - 1]`. The function is a uniform L-to-1 map with **no exceptional
+band anywhere**, including at the origin — which is precisely where an
+off-by-one in a depth calculation would normally surface.
+
+### 7. Finding 4 — flooring differs from rounding on half the residues
+
+Write `W = qL + r` with `0 <= r < L`. This function returns `q`; rounding to
+nearest returns `q + 1` whenever `r >= ceil(L/2)`. The two rules disagree on
+
+```
+r in {ceil(L/2), ..., L-1}      which is floor(L/2) of the L residues
+```
+
+At `L = 4` they disagree for `r in {2, 3}` — **half of all widths.** This is
+not a rare edge case to note and dismiss: under the project's own convention,
+one width in two would be graded differently by the other rule.
+
+That is the quantified form of the argument in the implementation docstring.
+Flooring is chosen because over-reporting a depth invents a nesting finding
+against code that is not nested, and finding 4 says the choice changes the
+answer for half the inputs rather than for a handful.
+
+### 8. Finding 5 — scaling is exact, and provably so
+
+```
+(W * f) // (L * f) == W // L        for every integer f >= 1
+```
+
+**Proof.** Write `W = qL + r` with `0 <= r < L`. Then `Wf = q(Lf) + rf` and
+`0 <= rf < Lf`, so `rf` is the remainder and `q` the quotient. The factor
+cancels before the floor is taken. ∎
+
+This is worth stating because **the project's other scaled quantity does not
+behave this way.** `classify_severity`'s MINOR bound is `limit + limit // 2`,
+which applies the floor to the limit *before* the comparison, so the bound is
+not a fixed multiple of the limit:
+
+| Limit | MINOR ends at | Doubled from the row above |
+|---|---|---|
+| 3 | 4 | — |
+| 6 | 9 | 8 |
+
+The band at 6 is one wider than the band at 3 doubled. The severity bands
+survive scaling only because no integer measurement can occupy the gap the
+truncation opens (US22 finding 4, US21 finding 4). Here there is no gap to fall
+into.
+
+**The two functions differ only in where the floor sits relative to the
+multiplication, and that placement decides whether the invariance is exact or
+merely lucky.** "Lucky" invariance is the kind that breaks when a bound is
+edited, which is why US21's is checked exhaustively and this one is proved.
+
+### 9. Finding 6 — total on P3, and unbounded above
+
+P3 gives `L >= 1`, so the divisor is never zero and floor division over the
+integers is defined for every `W >= 0`. **No input reaching the division can
+raise.**
+
+No upper bound is imposed. 200 spaces at 4 per level is depth 50 — absurd code,
+and an accurate measurement of it. Clamping would hide exactly the input
+`rule_nesting` exists to report, and would make the function non-monotonic in W
+at the clamp, breaking an invariant the random-based suite checks.
+
+### 10. Concolic walk
+
+Seeded with `(8, 4)` — a line two levels deep under the project's own
+convention.
+
+| It. | Input | Path | Collected PC | Negated | Next |
+|---|---|---|---|---|---|
+| 1 | `(8, 4)` | P3 | `W>=0, L>=1` | `L>=1` | `(8, 0)` |
+| 2 | `(8, 0)` | P2 | `W>=0, L<1` | `W>=0` | `(-1, 4)` |
+| 3 | `(-1, 4)` | P1 | `W<0` | none | — |
+
+Three iterations, three paths, **100% path coverage with no backtracking** —
+the shortest complete walk in the project.
+
+**The step where the solver had a free choice, and taste mattered.** Iteration
+1 negates `L >= 1` and is handed `W >= 0 and L < 1`, which has infinitely many
+models. Contrast US04, where the equivalent step had exactly one model and the
+solver's preference could not enter.
+
+The witness chosen is `(8, 0)`, and the choice is not arbitrary: **`L = 0` is
+the division-by-zero case the guard exists to prevent; every other model is
+merely invalid.** A walk returning `(8, -5)` would be just as correct as a
+path-coverage exercise, would pass, and would leave the one input that
+motivated the guard untested.
+
+That is the concolic analogue of boundary value analysis, and it is worth
+naming because the two are usually presented as alternatives. **Path
+exploration says which constraint to satisfy; it does not say which model of
+that constraint is worth keeping.** Both witnesses are pinned in
+`gsk17/test/whitebox/concolic_testing/`.
+
+**The prefix must drop a sibling term.** Iteration 2 negates `W >= 0` while
+dropping `L < 1`, which belonged to the negated branch's sibling. A solver
+carrying it forward would be handed `W < 0 and L < 1` — satisfiable by
+`(-1, 0)`, reaching the same leaf, passing. The witness used is `(-1, 4)`, with
+a *valid* convention, so the test data distinguishes the correct prefix from
+the plausible wrong one. US04's iteration 3 recorded the same trap; there the
+two prefixes happened to agree, here they visibly disagree.
+
+**What the walk cannot reach.** Three iterations is complete path coverage of a
+function whose behaviour path coverage cannot see. Findings 3 to 6 all lie
+inside P3 — the band structure, the flooring-versus-rounding divergence, the
+exact scaling law. That is the honest limit of the technique on a function that
+is one division wrapped in two validations, and the reason the random-based
+black-box suite sampling P3 exists alongside it.
+
+### 11. Coverage
+
+| Measure | Value |
+|---|---|
+| Paths in the tree | 3 |
+| Paths tested | 3 |
+| Infeasible paths found | 0 — the chain shape admits none |
+| Concolic backtracking steps required | **0** |
+| Negations with a unique model | **0** — both had infinitely many |
+| Negations where the boundary model was chosen deliberately | **1** — iteration 1 |
+| Branch outcomes | 4 of 4 |
+| Statement coverage of `depth_from_indent` | 100% |
+| Behaviour inside the arithmetic leaf | 4 solved properties, none reachable by path exploration |

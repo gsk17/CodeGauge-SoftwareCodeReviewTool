@@ -1495,3 +1495,198 @@ format that depends on it.
 - Tomorrow: US34 `parse_record_line`, opening with the round-trip test against
   US33
 - Impediments: none
+
+---
+
+## 2026-12-02 (Sprint 2, day 7)
+
+### Cycle 3 opens. Eight failing test files, and four decisions the stories did not make.
+
+The last four Sprint 2 stories are started: **26 points, the heaviest cycle of
+the sprint**, and the first with two eight-pointers in it. Nothing merged, so
+under the 0/100 rule the burndown stays at 26 against an ideal of 18.9.
+
+| Member | Story | Points | Module | Tests |
+|---|---|---|---|---|
+| Gunjan | US08 `count_parameters` | 5 | `core/scanner.py` | 410 lines |
+| Kasam | US17 `duplicate_block_score` | 8 | `core/complexity.py` | 332 lines |
+| Saaket | US23 `rule_comment_ratio` | 5 | `core/rules.py` | 430 lines |
+| Harshita | US34 `parse_record_line` | 8 | `core/storage.py` | 482 lines |
+
+All eight files observed failing on `ImportError` for the function that does not
+exist yet, which is what a commit 1 is for.
+
+**Each of these four stories required a decision the story text did not
+contain**, and all four are recorded in the test docstrings rather than left to
+the implementation, so that the tests are the specification. Two of them turned
+out to matter beyond their own story.
+
+### US23 and the justification that stopped being true
+
+The risk raised at yesterday's stand-up was real. `classify_severity(actual,
+limit)` bands by how far a measurement has gone *past* a limit, and
+`comment_ratio_min` is a floor, so the scale runs the wrong way. Three options
+were open: band inside the rule and break the contract US22 wrote down; invert
+`classify_severity` and touch every existing rule; or transform the measurement.
+
+**The transformation is taken.** The rule mirrors the shortfall above the
+minimum:
+
+    shortfall = minimum - ratio
+    severity  = classify_severity(minimum + shortfall, minimum)
+
+A file three points short of a 10% minimum grades exactly as a function three
+over a limit of 10. The contract survives - validate, inclusive threshold,
+`None` rather than INFO, severity delegated - but the claim weakens from "five
+rules of one shape" to **"five rules, one of which transforms its measurement
+first"**, and that is the honest version to put in the report.
+
+**The consequence is a correction to last week's decision, not to its
+outcome.** Under the mirror, CRITICAL is reachable only at `ratio == 0`, because
+the shortfall cannot exceed the minimum. That resembles the band collapse the
+27 November `validate` fix was written to prevent - and the fix's own comment
+exempts `comment_ratio_min` on the ground that it "is a minimum percentage
+compared directly, **never banded**".
+
+US23 bands it. So that justification is now false.
+
+The exemption still holds, for a sharper reason: **the difference is whether
+information is lost.** A nesting limit of 1 squashes an unbounded set of
+measurements into one band, so depth 2 and depth 40 become indistinguishable.
+Here the shortfall is bounded by the minimum, so at `minimum = 1` there is
+exactly one failing input and one band for it; at `minimum = 2`, two of each.
+Every failing input stays distinguishable at every minimum, and the suite
+asserts that over minimums 1 to 25.
+
+**Raised for the Sprint 2 retrospective.** The decision was right and the
+argument recorded for it has been overtaken by a story written six days later.
+A justification that has stopped being true is worth correcting even when the
+conclusion it supported survives - otherwise the next person to read
+`model/thresholds.py` inherits a reason that no longer applies.
+
+### US08 and a limitation that cannot be scanned away
+
+A comma is not a parameter separator:
+
+    def f(a, b=(1, 2), c: Dict[str, int] = None, *args, **kwargs):
+
+Five parameters, eight commas. Only commas at the header's own bracket depth
+divide one parameter from the next, so this needs depth tracking across `()`,
+`[]` and `{}` - the most involved text handling since US07, and all of it
+without `ast`.
+
+**One case cannot be handled by depth tracking at all.** A `lambda` with more
+than one parameter as a default value puts a comma at exactly the separators'
+depth:
+
+    def f(a, key=lambda x, y: x):      counted as 3, correct answer is 2
+
+Telling them apart means tracking `lambda` scope, which is parsing rather than
+scanning. Nothing in this project uses such a default, and the test **records
+the behaviour rather than asserting the answer we would prefer** - the same
+treatment US33 gives a pipe inside an issue message. If a reviewed file does use
+one, that function's parameter count is one too high and the report may carry a
+spurious `PAR001`.
+
+Two limitations now documented this way, both in line-based scanning, both
+costing more to fix than the problem is worth. Worth a paragraph in the report
+as a consequence of the no-`ast` constraint rather than four separate caveats.
+
+### US17 was estimated at eight points and has the shape of a three
+
+The story said "duplication expressed as a percentage", which at Sprint 0
+planning poker could have meant comparing blocks of text. It does not:
+`core/scanner.py` is the only module that reads characters, and
+`FunctionRecord.duplicate_lines` has existed since Sprint 0 as the integer the
+scanner produces.
+
+So the function converts a count into a floored percentage - **the fifth
+function in the project to floor a derived measure**, and structurally
+`comment_ratio_percent`, which is a three-point story.
+
+Recorded in the test docstring rather than argued now, because **the hours will
+say whether the estimate or the design was the thing that was wrong**. The four
+rules clustering at 0.83-0.90 h/point is the precedent: a shape repeated becomes
+cheap, and an estimate made before the shape existed does not know that. If
+US17 comes in near 3.5 hours it is an estimation finding; if it comes in near
+9.5 the 8 points were right and the shape is harder than it looks.
+
+### US34 opens with the round-trip test, as day 4 said it should
+
+Recorded on 27 November as the invariant US33 could not assert, with the note
+that it belonged in this suite and should be the first thing written in it. It
+is the first thing in the file.
+
+    for every report R:
+        parse_record_line(serialise_report(R)[i])  recovers R's own values
+
+**It is the only test in either story that constrains both functions at once.**
+US33 had to settle for a line-count identity and stable field counts, which are
+consequences of the round trip rather than the thing itself.
+
+Two decisions were needed. **A corrupt line returns `None` and does not raise**,
+because the story is "corrupt ones rejected so that one bad line does not
+destroy my history" - raising would make corruption fatal by default and
+`load_history` would abort on the first bad line, which is the outcome the story
+exists to prevent. **A `None` line raises**, because that is not corrupt data
+but a caller passing something it never read from a file, and returning `None`
+would make a programmer error indistinguishable from a genuinely damaged line.
+
+Data faults return, caller faults raise. It is the only function in the project
+that splits the difference, and the split is the story's substance.
+
+The corruption tests are generated by **mutating lines the project actually
+produces** - dropping a field, adding one, damaging the tag, putting text where
+a number belongs, truncating at a random offset - which is sharper than writing
+corrupt lines by hand because the mutations apply to real output. And a `|`
+inside a message now *rejects* rather than silently mis-parsing, so the US33
+limitation is contained to one line. **That is the strongest argument for the
+tagged format**: a header declaring the field counts would have let the same
+input destroy the whole file.
+
+### Where the sprint stands
+
+37 of 63 points closed, 26 open, two working days left - 3 and 4 December - and
+the sprint closes on day 9 as Sprint 1 did. **There is no slack.** Cycle 3
+averages 6.5 points a story against Sprint 1's three, and the merge day is the
+last working day before the review.
+
+### Stand-up
+
+**Gunjan**
+- Since yesterday: US08 `count_parameters` - failing tests in both black-box
+  packages, observed failing. Bracket-depth tracking is needed because a comma
+  inside a default or an annotation separates nothing; the multi-parameter
+  lambda default is documented as a limitation rather than solved
+- Tomorrow: US08 implementation
+- Impediments: none. US08 is the last piece `scan_file` needs, and `scan_file`
+  is what Task 9 waits on - still no story, no points, no sprint slot
+
+**Kasam**
+- Since yesterday: US17 `duplicate_block_score` - failing tests in both
+  packages, observed failing. The function takes two counts rather than two
+  blocks of text, so it belongs to the floored-percentage shape rather than to
+  anything new
+- Tomorrow: US17 implementation
+- Impediments: none, but the eight-point estimate looks high for the shape and
+  I have flagged it for the retrospective rather than re-estimating mid-sprint
+
+**Saaket**
+- Since yesterday: US23 `rule_comment_ratio` - failing tests in both packages,
+  observed failing. The inversion risk I raised yesterday is real and is solved
+  by mirroring the shortfall above the minimum, so `classify_severity` still
+  decides the severity. **The exemption of `comment_ratio_min` from
+  `MIN_SEVERITY_LIMIT` now needs a different justification than the one I wrote
+  on 27 November**, and I have put the new one in the test docstring and on the
+  retrospective agenda
+- Tomorrow: US23 implementation
+- Impediments: none
+
+**Harshita**
+- Since yesterday: US34 `parse_record_line` - failing tests in both packages,
+  observed failing, opening with the round-trip test against US33. A corrupt
+  line returns `None`; a `None` line raises
+- Tomorrow: US34 implementation
+- Impediments: none. US36 `save_review`/`load_history` is mine in Sprint 3 and
+  depends on this, so the rejection contract settled today is what that story
+  will build on

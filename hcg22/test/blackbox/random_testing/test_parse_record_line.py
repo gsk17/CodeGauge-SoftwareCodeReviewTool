@@ -215,13 +215,29 @@ def test_an_arbitrary_string_is_rejected_and_never_raises():
         assert parse_record_line(junk) is None
 
 
-def test_truncating_a_line_anywhere_is_rejected_and_never_raises():
+def test_truncating_a_line_anywhere_never_raises():
+    # The weaker claim is the true one. Cutting inside the last text field -
+    # a message, a rating, a timestamp - leaves a line that is still
+    # well-formed, so truncation does not always reject. What it must never do
+    # is raise, because `load_history` has to survive a file cut short by a
+    # failed write.
     rng = random.Random(SEED)
     for line in _valid_lines(rng, TRIALS):
         cut = rng.randint(0, max(len(line) - 1, 0))
-        truncated = line[:cut]
-        result = parse_record_line(truncated)
-        assert result is None or truncated == line
+        result = parse_record_line(line[:cut])
+        assert result is None or (isinstance(result, tuple) and len(result) == 2)
+
+
+def test_truncating_before_the_last_field_is_always_rejected():
+    # Cutting anywhere in the delimited part of the line removes or damages a
+    # field, so the field count or a numeric conversion fails.
+    rng = random.Random(SEED)
+    for line in _valid_lines(rng, TRIALS):
+        last = line.rfind(DELIMITER)
+        if last <= 0:
+            continue
+        cut = rng.randint(0, last)
+        assert parse_record_line(line[:cut]) is None
 
 
 def test_none_always_raises_rather_than_returning_none():

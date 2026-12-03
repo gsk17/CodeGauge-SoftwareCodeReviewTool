@@ -105,3 +105,94 @@ def serialise_report(report):
         )))
 
     return lines
+
+
+#: how many fields each kind of line carries, the tag included
+FIELD_COUNTS = {
+    TAG_REPORT: 8,
+    TAG_FUNC: 8,
+    TAG_ISSUE: 5,
+}
+
+#: which field positions must parse as whole numbers, counting the tag as 0
+NUMERIC_FIELDS = {
+    TAG_REPORT: (2, 3, 4, 5),      # code, comment, blank, score
+    TAG_FUNC: (2, 3, 4, 5, 6),     # start_line, loc, params, depth, cc
+    TAG_ISSUE: (3,),               # line
+}
+
+#: the only characters a stored count may contain
+_DIGITS = "0123456789"
+
+
+def _is_count(text):
+    """Is this field a plain run of digits?
+
+    `str.isdigit()` is true for characters `int()` refuses - superscripts and
+    some other scripts - so it would turn a corrupt line into a crash rather
+    than a rejection. The explicit test keeps the promise that no stored line
+    can make this module raise.
+    """
+    if text == "":
+        return False
+    for character in text:
+        if character not in _DIGITS:
+            return False
+    return True
+
+
+def parse_record_line(line):
+    """Read one stored line back, or reject it - US34.
+
+    The inverse of `serialise_report`, one line at a time. Returns
+    `(tag, values)` with the numeric fields converted to `int`, or **None when
+    the line cannot be read**.
+
+    **A corrupt line is a return value, not an exception.** The story is that
+    one bad line must not destroy a history: raising would make corruption
+    fatal by default, and `load_history` (US36) would abort on the first damaged
+    line and leave the rest of the file unreachable. So rejection is reported,
+    and the caller skips what it cannot read. Counting and reporting the
+    rejected lines is US36's job; deciding whether a line is readable is this
+    function's.
+
+    **A None `line` raises, and that distinction is the point.** It is not
+    corrupt data - there is no line. It means a caller passed something it never
+    read from a file, which is a programmer error, and returning None would make
+    it indistinguishable from a line that was genuinely read and genuinely
+    damaged. Data faults return; caller faults raise. This is the only function
+    in the project that splits the difference.
+
+    **A `(tag, values)` pair rather than an object**, because one line is not a
+    whole report: one REPORT line plus n FUNC lines plus m ISSUE lines make one,
+    and assembling them is US36's work. Returning a half-filled
+    `ReviewReport` here would mean inventing the fields this line does not
+    carry.
+
+    Numbers come back as `int`. That is the half of the round trip that can
+    fail - `str()` is total, `int()` is not - and it is why a non-numeric count
+    is one of the rejection cases.
+
+    A `|` inside a message is rejected here, which is where US33's
+    unescaped-delimiter limitation becomes a contained failure: the line is
+    refused rather than silently mis-parsed, and the fields of every other line
+    survive. That is the strongest argument for the tagged format - a header
+    declaring the counts would have let one such line make the whole file
+    unreadable.
+    """
+    if line is None:                       # a caller fault, not a data fault
+        raise ValueError("line must not be None")
+
+    fields = line.split(DELIMITER)
+    tag = fields[0]
+    if tag not in FIELD_COUNTS:            # unknown tag, or an empty line
+        return None
+    if len(fields) != FIELD_COUNTS[tag]:   # too few, too many, or a stray `|`
+        return None
+
+    values = list(fields[1:])
+    for position in NUMERIC_FIELDS[tag]:
+        if not _is_count(fields[position]):
+            return None
+        values[position - 1] = int(fields[position])
+    return (tag, tuple(values))

@@ -19,6 +19,7 @@ CODE_COMPLEXITY = "CC001"
 CODE_NESTING = "NEST001"
 CODE_PARAMS = "PAR001"
 CODE_LENGTH = "LEN001"
+CODE_COMMENTS = "DOC001"
 
 
 def rule_complexity(cc, limit, line):
@@ -145,3 +146,58 @@ def rule_length(loc, limit, line):
     severity = classify_severity(loc, limit)
     message = "%d lines exceeds limit %d" % (loc, limit)
     return Issue(CODE_LENGTH, severity, line, message)
+
+
+def rule_comment_ratio(ratio, minimum, line):
+    """Raise an issue when a file is insufficiently commented - US23.
+
+    The fifth rule in this module, and **the first that compares against a
+    floor rather than a ceiling**. Every rule before it fires when a
+    measurement exceeds a limit; this one fires when a measurement falls short
+    of one.
+
+    `classify_severity(actual, limit)` bands by how far `actual` has gone
+    *past* `limit`, so it cannot be handed a shortfall - the scale runs the
+    wrong way. Three options were open: band here and break the contract US22
+    wrote down, invert `classify_severity` and touch every existing rule, or
+    transform the measurement. The transformation is taken:
+
+        shortfall = minimum - ratio
+        severity  = classify_severity(minimum + shortfall, minimum)
+
+    A file three points short of a 10% minimum is graded exactly as a function
+    three over a limit of 10. **The contract survives** - this rule validates
+    its measurement then its threshold, treats the threshold as inclusive,
+    returns None rather than an INFO issue, carries its own code and message,
+    and decides nothing about severity. What weakens is the claim: the shape is
+    now five rules, one of which transforms its measurement before delegating.
+
+    **CRITICAL is reachable only at `ratio == 0`.** The shortfall cannot exceed
+    the minimum, because the ratio cannot fall below zero, so the top band is a
+    single input rather than the unbounded range the other four rules have.
+
+    That resembles the band collapse `Thresholds.validate` was tightened to
+    prevent on 27 November, and it is not the same thing. **The difference is
+    whether information is lost.** A nesting limit of 1 squashes an unbounded
+    set of measurements into one band, so depth 2 and depth 40 become
+    indistinguishable. Here the shortfall is bounded by the minimum, so a
+    minimum of 1 has exactly one failing input and one band to hold it, and a
+    minimum of 2 has two of each. Every failing input stays distinguishable at
+    every minimum.
+
+    So `comment_ratio_min`'s exemption from `MIN_SEVERITY_LIMIT` still holds -
+    but **not for the reason recorded beside it**, which says the threshold is
+    "compared directly, never banded". This function bands it. The surviving
+    reason is the one above, and the note in `model/thresholds.py` is on the
+    Sprint 2 retrospective agenda to be corrected.
+    """
+    if ratio < 0 or ratio > 100:           # a percentage, as US04 produces it
+        raise ValueError("ratio must be between 0 and 100, got %r" % (ratio,))
+    if minimum < 1:                        # the contract classify_severity sets
+        raise ValueError("minimum must be at least 1, got %r" % (minimum,))
+    if ratio >= minimum:                   # the floor is inclusive: no finding
+        return None
+    shortfall = minimum - ratio            # bounded above by the minimum
+    severity = classify_severity(minimum + shortfall, minimum)   # mirrored
+    message = "comment ratio %d%% is below minimum %d%%" % (ratio, minimum)
+    return Issue(CODE_COMMENTS, severity, line, message)

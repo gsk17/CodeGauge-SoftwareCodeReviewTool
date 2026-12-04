@@ -67,18 +67,18 @@ guess, and a guess makes CPI and SPI meaningless.
 |---|---|---|---|---|---|---|
 | US03 ✅ | Gunjan | `depth_from_indent` | 3 | 6 | **3.5** | equal to US04, the other three-point story in `core/line_metrics.py`; closed 1 Dec |
 | US04 ✅ | Gunjan | `comment_ratio_percent` | 3 | 6 | **3.5** | new module `core/line_metrics.py`; closed 26 Nov |
-| US08 | Gunjan | `count_parameters` | 5 | 10 |  |  |
+| US08 ✅ | Gunjan | `count_parameters` | 5 | 10 | **8.0** | the hardest text handling since US07, and the same 1.60+ h/point as every other first of its kind; closed 4 Dec |
 | US13 ✅ | Kasam | `nesting_penalty` | 5 | 10 | **6.0** | the seventh five-pointer and the sixth to land on exactly 6.0; closed 1 Dec |
 | US14 ✅ | Kasam | `parameter_count_rating` | 5 | 10 | **6.0** | the sixth five-pointer and the fifth to land on exactly 6.0; closed 26 Nov |
-| US17 | Kasam | `duplicate_block_score` | 8 | 16 |  |  |
+| US17 ✅ | Kasam | `duplicate_block_score` | 8 | 16 | **9.5** | the eight-point estimate was right, at the project rate, even though the shape is a three-pointer's; closed 4 Dec |
 | US21 ✅ | Saaket | `rule_length` | 5 | 10 | **4.5** | equal to US19 to the half hour; the four rules are the four cheapest stories per point in the project; closed 1 Dec |
 | US22 ✅ | Saaket | `rule_params` | 3 | 6 | **2.5** | equal to US20 — the two cheapest stories in the project are both rules of the same shape; closed 26 Nov |
-| US23 | Saaket | `rule_comment_ratio` | 5 | 10 |  |  |
+| US23 ✅ | Saaket | `rule_comment_ratio` | 5 | 10 | **4.5** | **forecast 4.5 from the rule cluster on 1 Dec and came in at 4.5** - the project's first successful hours prediction; closed 4 Dec |
 | US31 ✅ | Harshita | `compare_scores` | 8 | 16 | **9.5** | new module `core/history.py`; equal to US29, and the most expensive story of its sprint for the second sprint running; closed 26 Nov |
 | US33 ✅ | Harshita | `serialise_report` | 5 | 10 | **8.0** | the most expensive five-pointer so far; new module `core/storage.py`, and a format decision rather than a calculation; closed 1 Dec |
-| US34 | Harshita | `parse_record_line` | 8 | 16 |  |  |
-| | | **Closed so far (8 of 12)** | **37** | **74** | **43.5** | CPI 74 / 43.5 = **1.70** |
-| | | **Sprint committed** | **63** | **126** | | 4 stories open, 26 points |
+| US34 ✅ | Harshita | `parse_record_line` | 8 | 16 | **13.0** | the most expensive story in the project; the first parser, and the first to find a defect in its own story's tests; closed 4 Dec |
+| | | **Closed (12 of 12)** | **63** | **126** | **78.5** | CPI 126 / 78.5 = **1.61** |
+| | | **Sprint committed** | **63** | **126** | | **complete on day 9, nothing open** |
 
 ### Sprint 3 — 77 points, 154 hours budgeted
 
@@ -102,8 +102,8 @@ guess, and a guess makes CPI and SPI meaningless.
 
 | | Points | Budget (h) | Actual (h) | CPI |
 |---|---|---|---|---|
-| Closed | 93 | 186 | 109.5 | **1.70** |
-| Remaining | 103 | 206 | — | — |
+| Closed | 119 | 238 | 144.5 | **1.65** |
+| Remaining | 77 | 154 | — | — |
 | **Budget at Completion** | **196** | **392** | | |
 
 ## Rolling up to EVM
@@ -164,9 +164,9 @@ So record what really happened. The analysis is where the marks are.
 
 ## Closed to date
 
-**Twenty stories closed: 109.5 hours against a 186 hour budget, a CPI of 1.70.**
+**Twenty-four stories closed: 144.5 hours against a 238 hour budget, a CPI of 1.65.**
 
-Twelve from Sprint 1, eight from Sprint 2.
+Twelve from Sprint 1, twelve from Sprint 2. Both sprints delivered in full.
 
 | Story | Owner | Points | Budget (h) | Actual (h) | h/point |
 |---|---|---|---|---|---|
@@ -180,6 +180,7 @@ Twelve from Sprint 1, eight from Sprint 2.
 | US07 | Gunjan | 3 | 6 | 5.0 | 1.67 |
 | US19 | Saaket | 5 | 10 | 4.5 | 0.90 |
 | US21 | Saaket | 5 | 10 | 4.5 | 0.90 |
+| US23 | Saaket | 5 | 10 | 4.5 | 0.90 |
 | US10 | Kasam | 5 | 10 | 6.0 | 1.20 |
 | US12 | Kasam | 5 | 10 | 6.0 | 1.20 |
 | US14 | Kasam | 5 | 10 | 6.0 | 1.20 |
@@ -187,33 +188,128 @@ Twelve from Sprint 1, eight from Sprint 2.
 | US28 | Harshita | 5 | 10 | 6.0 | 1.20 |
 | US13 | Kasam | 5 | 10 | 6.0 | 1.20 |
 | US33 | Harshita | 5 | 10 | 8.0 | 1.60 |
+| US08 | Gunjan | 5 | 10 | 8.0 | 1.60 |
 | US11 | Saaket | 8 | 16 | 7.0 | 0.88 |
 | US29 | Harshita | 8 | 16 | 9.5 | 1.19 |
 | US31 | Harshita | 8 | 16 | 9.5 | 1.19 |
-| | | **93** | **186** | **109.5** | **1.18** |
+| US17 | Kasam | 8 | 16 | 9.5 | 1.19 |
+| US34 | Harshita | 8 | 16 | 13.0 | 1.63 |
+| | | **119** | **238** | **144.5** | **1.21** |
 
 ### Per sprint
 
 | | Points closed | Hours | h/point |
 |---|---|---|---|
 | Sprint 1, all 12 stories | 56 | 66.0 | 1.18 |
-| Sprint 2, 8 of 12 stories | 37 | 43.5 | 1.18 |
+| Sprint 2, all 12 stories | 63 | 78.5 | 1.25 |
 
-The 2 h/point rate set at planning is wrong by roughly 70%, and it has been
-wrong in the same direction every time. Eight more stories have not moved the
-overall figure: 109.5 / 93 is **1.18 h/point**, which is what nine stories said,
-what twelve said and what sixteen said. The rate agreed at the Sprint 1
-retrospective for forward planning was 1.2, and twenty stories have now failed
-to disturb it.
+The 2 h/point rate set at planning is wrong by roughly 65%, and it has been
+wrong in the same direction every time.
 
-**That stability is the most useful measurement result the project has.** A rate
-that held across two sprints, four members, eight modules and story sizes from
-3 to 8 points is a rate worth planning Sprint 3 with. It also makes the
-2 h/point figure from planning poker not merely wrong but wrong in a way nobody
-noticed for two sprints, because every sprint finished early and an early finish
-looks like success rather than like a mis-estimate.
+### Correction: the rate that twenty stories had not disturbed has moved
 
-### The four rules are the four cheapest stories per point
+The entry written on 1 December said 1.18 h/point was "what nine stories said,
+what twelve said and what sixteen said", and called that stability the most
+useful measurement result the project had.
+
+**Cycle 3 disturbed it.** Twenty-four stories give 144.5 / 119 = **1.21**, and
+the cycle itself ran at 35.0 / 26 = **1.35**. Sprint 2 as a whole came in at
+1.25 against Sprint 1's 1.18.
+
+That correction matters more than the figure, because the earlier claim was
+used to argue that story points predict hours reliably at this rate. Four more
+stories say they do not, and the next section says what does.
+
+### Novelty predicts cost; size does not
+
+Mean h/point by story size, across all twenty-four closed stories:
+
+| Size | Stories | Mean h/point |
+|---|---|---|
+| 3 points | 8 | 1.27 |
+| 5 points | 11 | 1.19 |
+| 8 points | 5 | 1.22 |
+
+**Flat.** Size explains almost nothing - an eight-pointer costs about what a
+three-pointer costs, per point.
+
+Now split the same twenty-four by whether the story was **the first of its
+kind** in the project rather than another instance of an established shape:
+
+| Group | Stories | Points | Hours | h/point |
+|---|---|---|---|---|
+| First of its kind | 6 | 27 | 44.0 | **1.63** |
+| Another instance of a shape | 18 | 92 | 100.5 | **1.09** |
+
+A factor of **1.5**, and the six are unambiguous:
+
+| Story | What was new | h/point |
+|---|---|---|
+| US01 `classify_line` | the first function in the project | 1.67 |
+| US02 `count_leading_spaces` | the first loop | 1.67 |
+| US07 `is_function_header` | the first multi-condition string test | 1.67 |
+| US33 `serialise_report` | the first storage format | 1.60 |
+| US08 `count_parameters` | the first bracket-depth parsing | 1.60 |
+| US34 `parse_record_line` | the first parser and validator | 1.63 |
+
+Against which the repeats cluster tightly: the five rules at 0.83-0.90, the
+six banding and rating functions at 1.17-1.20.
+
+**So the cost is in the thinking, not the typing.** US17 is the clearest case:
+its implementation is ten lines of validated floored division - the shape of a
+three-point story - and it took 9.5 hours, which is the project rate for its
+eight points. The time went into deciding that it takes two counts rather than
+two blocks of text, and into seven findings in the symbolic analysis. The code
+was the cheap part.
+
+That also settles the question the 2 December entry left open. US17's estimate
+was not wrong and its design was not wrong: **the shape of the finished function
+is simply not what determines what it costs to arrive at.**
+
+### What that predicts for Sprint 3, and why it matters on Sunday
+
+Sprint 3 is unusually full of firsts - `scan_file` is the first orchestrator
+over a file, `save_review`/`load_history` the first file I/O,
+`maintainability_index` the first composite index, `combine_severities` the
+first reduction, `trend_direction` and `history_statistics` the first trend and
+summary functions.
+
+| Group | Points | h/point | Hours |
+|---|---|---|---|
+| Firsts: US09, US36, US16, US27, US32, US35 | 40 | 1.63 | 65 |
+| Repeats: US05, US06, US15, US18, US24, US25 | 37 | 1.09 | 40 |
+| **Full scope** | **77** | | **≈105** |
+
+**Against 80 hours of capacity, the full Sprint 3 scope forecasts at about 105 -
+over by roughly a third.** The 77-points-against-48 figure already on the review
+agenda understates the problem, because it treats all points as equal and
+Sprint 3's are not.
+
+Dropping the COULD tier, which the backlog's own MoSCoW already marks, changes
+the arithmetic:
+
+| Group | Points | Hours |
+|---|---|---|
+| Firsts: US09, US36, US18 | 29 | 47 |
+| Repeats: US15, US24, US25 | 21 | 23 |
+| **MUST + SHOULD only** | **50** | **≈70** |
+
+**70 hours against 80 of capacity**, which fits. That is a Sprint 3 plan backed
+by measurement rather than by optimism, and it is the recommendation this log
+supports.
+
+### The capacity trigger did not fire, by ninety minutes
+
+The Sprint 1 retrospective set **80 hours** of Sprint 2 actuals as the trigger
+for reopening Sprint 3's scope. Sprint 2 came in at **78.5**.
+
+So the trigger does not fire - and it would be a mistake to read that as
+reassurance. The margin is ninety minutes on a self-reported figure accurate to
+the half hour, and the forecast above says the scope needs reopening anyway for
+a reason the trigger was not designed to catch. **A threshold that is nearly
+met is evidence, not an all-clear.**
+
+### The five rules are the five cheapest stories per point
 
 | Story | Function | Points | h/point |
 |---|---|---|---|
@@ -221,25 +317,41 @@ looks like success rather than like a mis-estimate.
 | US22 | `rule_params` | 3 | 0.83 |
 | US19 | `rule_complexity` | 5 | 0.90 |
 | US21 | `rule_length` | 5 | 0.90 |
+| US23 | `rule_comment_ratio` | 5 | **0.90** |
 
-Four functions, two point values, two h/point figures, and within each point
-value the two agree to the half hour. Nothing else in the project clusters like
-this.
+Five functions, two point values, two h/point figures, and within each point
+value every member agrees to the half hour. Nothing else in the project
+clusters like this.
 
 The reason is the contract US22 wrote into `core/rules.py`: each rule validates,
 compares against an inclusive limit, returns `None` or an `Issue`, and delegates
 severity. By the fourth instance there was no design work left to do, and the
 cost is the cost of writing tests for a known shape.
 
-**This is a forecast as well as an observation.** US23 `rule_comment_ratio` and
-US24 `rule_line_length` are the fifth and sixth rules, at 5 points each, so the
-analogy predicts 4.5 hours apiece. US25 `rule_duplication` is 8 points and
-should not be predicted from this cluster — the same mistake the Sprint 2
-estimation action made with US14, where an hours figure was imported from a
-story of a different size and came in 71% low.
+**The forecast made on 1 December was right.** That entry predicted US23 at 4.5
+hours from this cluster, and it came in at 4.5 - **the project's first
+successful hours prediction**, after the Sprint 2 estimation action scored only
+three of four by analogy.
 
-US23 carries a further risk the cluster hides: it compares against a *minimum*,
-so the rule shape may not transfer at all.
+It is a real result and a narrow one. The cluster predicts well *inside* a shape
+and badly outside it: the same entry warned that US25 `rule_duplication` is 8
+points and must not be predicted from this cluster, which is the mistake the
+estimation action made with US14 when it imported an hours figure from a story
+of a different size and came in 71% low. **The novelty split above is the
+general form of the same lesson** - repeats are cheap and predictable, firsts
+are neither.
+
+The risk the cluster hid turned out to be real but not costly. US23 compares
+against a *minimum*, so the shape did not transfer directly: it needed a mirror
+transformation, which weakened the contract's claim from "five rules of one
+shape" to "five rules, one of which transforms its measurement first". That
+design work shows up in the symbolic analysis and not in the hours - consistent
+with the novelty finding, because the transformation extended an existing shape
+rather than inventing a new one.
+
+**For US24 `rule_line_length`, the cluster predicts 4.5 hours.** It is a sixth
+rule of the same shape against a ceiling, so the analogy applies without the
+caveat US23 carried.
 
 ### The fixed-cost conclusion from the Sprint 1 review does not hold at sixteen stories
 

@@ -897,3 +897,219 @@ other three rules.
 | Arguments appearing in no path condition | **1** — `line` |
 | Branch outcomes | 10 of 10 reachable |
 | Statement coverage of `rule_length` | 100% |
+
+---
+
+## US23 — `core.rules.rule_comment_ratio(ratio, minimum, line)`
+
+Written 4 December 2026, Sprint 2 day 9. Owner: Saaket (ssl21), 5 points.
+
+The fifth rule, the first comparing against a **floor** rather than a ceiling,
+and the first in the rule engine with a **compound decision** — so the first
+needing MC/DC rather than branch coverage alone.
+
+### 1. The function, with branches labelled
+
+```python
+def rule_comment_ratio(ratio, minimum, line):
+    if ratio < 0 or ratio > 100:               # b1  — a disjunction
+        raise ValueError(...)
+    if minimum < 1:                            # b2
+        raise ValueError(...)
+    if ratio >= minimum:                       # b3
+        return None
+    shortfall = minimum - ratio
+    severity = classify_severity(minimum + shortfall, minimum)   # inlined
+    ...
+```
+
+`classify_severity` inlined: `c1 actual < 0`, `c2 limit < 1`,
+`c3 actual <= limit`, `c4 actual <= limit + limit // 2`,
+`c5 actual < 2 * limit`, else CRITICAL.
+
+### 2. Symbolic inputs
+
+**R** for ratio, **M** for minimum, with derived terms `S = M − R` (the
+shortfall) and `A = M + S = 2M − R` (the mirrored measurement). `line` appears
+in no path condition.
+
+### 3. The execution tree
+
+| Path | Path condition | Witness | Returns |
+|---|---|---|---|
+| P1 | `R < 0 or R > 100` | `(-1, 10)` | ValueError, `ratio` |
+| P2 | `0 <= R <= 100, M < 1` | `(5, 0)` | ValueError, `minimum` |
+| P3 | `M >= 1, R >= M` | `(10, 10)` | `None` |
+| P4 | `R < M, A <= M + M//2` | `(9, 10)` | MINOR |
+| P5 | `R < M, A > M + M//2, A < 2M` | `(4, 10)` | MAJOR |
+| P6 | `R < M, A >= 2M` | `(0, 10)` | CRITICAL |
+| — | `A < 0` | none | **INFEASIBLE** (c1) |
+| — | `M < 1` at the callee | none | **INFEASIBLE** (c2) |
+| — | `A <= M` | none | **INFEASIBLE** (c3) |
+
+Nine leaves, **six feasible.**
+
+### 4. Finding 1 — b1's operands cannot both be true, so MC/DC costs three tests not four
+
+| R | `R < 0` | `R > 100` | b1 |
+|---|---|---|---|
+| −1 | TRUE | FALSE | TRUE |
+| 101 | FALSE | TRUE | TRUE |
+| 50 | FALSE | FALSE | FALSE |
+| — | TRUE | TRUE | **unsatisfiable** |
+
+**No integer is both below 0 and above 100.** The TRUE/TRUE row is an
+infeasible operand combination, so the three remaining rows give condition
+coverage *and* MC/DC together — each operand is shown to flip the outcome on
+its own while the other is held FALSE.
+
+That is cheaper than the general case and worth stating, because the usual
+advice — "a disjunction needs four cases" — would send a tester looking for a
+fourth input that does not exist. The reason it does not exist is that the two
+operands partition a **range**, and range guards of this shape are always
+mutually exclusive.
+
+### 5. Finding 2 — three leaves of the callee are dead, for different reasons than US21's
+
+The same three leaves are unreachable as in US21, and **only one of the three
+arguments carries over unchanged.**
+
+| Leaf | US21's argument | This story's argument |
+|---|---|---|
+| c2 | b2 rejected `L < 1` | identical |
+| c1 | the measurement was validated non-negative | `A = M + S` with `M, S >= 1`, so `A >= 2` — positive **by construction**, not by validation |
+| c3 | `V > L` from the caller's own b3 | b3 gives `R < M`, which says nothing about `A` — it must be pushed through the mirror first |
+
+**So the conclusion is inherited and the proof is not.** A fifth rule
+conforming to US22's contract verbatim would have inherited all three
+arguments; this one conforms to the contract and needs its own.
+
+### 6. Finding 3 — the mirror inherits US21's input-dependent feasibility exactly
+
+c4 needs an integer `A` with `M < A <= M + M//2`, so `M//2 >= 1`: **c4 is
+infeasible at `M = 1`.** c5 needs `M + M//2 < A < 2M`, so `M − M//2 >= 2`:
+**c5 is infeasible for `M` in {1, 2}.**
+
+| minimum | feasible severities | feasible paths |
+|---|---|---|
+| 1 | CRITICAL only | 4 |
+| 2 | MINOR, CRITICAL | 5 |
+| 3+ | all three | 6 |
+
+**This is the same table US21 produced**, which was not obvious in advance: the
+mirror changes which inputs reach which band and turns out not to change *how
+many* bands exist. Feasibility depends on the width of the gaps between `M`,
+`M + M//2` and `2M`, and the mirror moves the measurement without moving those
+bounds.
+
+So US21's finding — that a walk seeded with `limit = 1` reports complete
+coverage of a four-path program — applies here unchanged.
+
+### 7. Finding 4 — CRITICAL is one input, and the mirror inverts the band sizes
+
+CRITICAL requires `A >= 2M`, so `S >= M`, so `R <= 0`, so **`R == 0` exactly.**
+One input per minimum.
+
+There are `M` failing inputs in all, dividing as:
+
+| band | shortfall | count |
+|---|---|---|
+| MINOR | `1 .. M//2` | `M//2` |
+| MAJOR | `M//2+1 .. M−1` | `M − 1 − M//2` |
+| CRITICAL | `M` | **1** |
+
+summing to `M`. CRITICAL's share is `1/M` — 10% of failures at the default
+minimum of 10, 2% at a minimum of 50.
+
+**The four max-rules are the other way round.** There CRITICAL covers an
+unbounded range and is the commonest severity for a badly out-of-bounds
+measurement; here it is the rarest and shrinks as the threshold tightens. **The
+mirror preserves the ordering of the bands and inverts their sizes** — a
+consequence nobody stated when the transformation was chosen on 2 December.
+
+It is defensible: a file with no comments is a different kind of problem from
+one with too few, and making it the sole CRITICAL says so. But severity counts
+from this rule are not comparable with counts from the other four, and
+`score_from_issues` weights them identically. **Flagged for the
+retrospective.**
+
+### 8. Finding 5 — `validate` has a floor and no ceiling
+
+`Thresholds.validate` rejects a `comment_ratio_min` below 1 and accepts any
+value above. **Nothing rejects 150**, and a minimum above 100 cannot be
+satisfied by any file, because `ratio` is a percentage and b1 caps it at 100.
+
+Every file reviewed under such a configuration carries a `DOC001` issue — and
+the severity is mild: at `M = 150` a perfectly commented file (`R = 100`) gives
+`A = 200` against `M + M//2 = 225`, so it is reported **MINOR**.
+
+So the misconfiguration does not announce itself with CRITICALs. It produces a
+plausible-looking minor finding against every file in the project. **The 27
+November fix added a floor because a small limit collapsed the bands; a large
+minimum has the opposite failure and is still accepted.**
+
+Recorded rather than fixed — threshold policy is a team decision by the Sprint 1
+retrospective's precedent, and the arithmetic is here so the review need not
+re-derive it.
+
+### 9. Concolic walk
+
+Seeded with `(3, 10, 7)` — a file 3% commented against the default minimum.
+
+| It. | Input | Path | Negated | Next |
+|---|---|---|---|---|
+| 1 | `(3, 10, 7)` | P5 | `A < 2M` | `(0, 10, 7)` |
+| 2 | `(0, 10, 7)` | P6 | `A > M + M//2` | `(5, 10, 7)` |
+| 3 | `(5, 10, 7)` | P4 | `R < M` | `(10, 10, 7)` |
+| 4 | `(10, 10, 7)` | P3 | `M >= 1` | `(10, 0, 7)` |
+| 5 | `(10, 0, 7)` | P2 | b1, operand 1 | `(-1, 10, 7)` |
+| 6 | `(-1, 10, 7)` | P1 | b1, operand 2 | `(101, 10, 7)` |
+| 7 | `(101, 10, 7)` | P1 | none | — |
+
+Seven iterations, six feasible paths. **Iterations 6 and 7 reach the same
+leaf**, and that is the point of the last two steps.
+
+**The step where negating one predicate offered two models.** A negated
+disjunction is satisfied by making **either** operand true, so iteration 5
+hands the solver a choice the other six steps never offered: `R = -1` or
+`R = 101`. Both reach P1 with the same message. **A walk taking only the first
+would report complete path coverage while b1's second operand was never
+evaluated TRUE.**
+
+That is the motivation for condition coverage and MC/DC arrived at from the
+exploration side rather than the definition. Path coverage counts leaves; a
+compound condition can have several ways to reach one, and the ways are
+distinct faults — `R = -1` is a counter that went negative, `R = 101` is a
+percentage computed wrongly.
+
+**The step where the solver had to invert the mirror.** Iteration 1 negates
+`A < 2M` and is handed a constraint reducing to `R <= 0`, which with `R >= 0`
+pins **`R = 0`** — a unique model for the ratio. The solver cannot choose a
+"badly commented" file here; the only file reaching CRITICAL has no comments at
+all. **US13's walk derived a boundary; this one derives a band size**, which no
+previous walk in the project has done.
+
+**What the walk does not reach.** The band sizes beyond the one it derived, the
+re-proved infeasibility of the callee's three leaves, and finding 5 — a
+`comment_ratio_min` above 100 takes an ordinary path and produces an ordinary
+MINOR, so **no negation distinguishes it from a correct configuration.** A
+configuration fault invisible to path exploration, in the same way US08's
+lambda default is a data fault invisible to it.
+
+### 10. Coverage
+
+| Measure | Value |
+|---|---|
+| Leaves in the inlined tree | 9 |
+| Feasible paths | 6 |
+| Paths tested | 6 of 6 feasible |
+| Infeasible paths found | **3** — c1, c2, c3, each needing its own proof |
+| Compound decisions | **1** — b1, a disjunction |
+| Infeasible operand combinations | **1** — b1's TRUE/TRUE |
+| MC/DC tests required for b1 | **3**, not the usual 4 |
+| Feasible path count at `M = 1 / 2 / 3+` | **4 / 5 / 6** — identical to US21 |
+| CRITICAL's share of failing inputs | `1/M` — inverted from the max-rules |
+| Negations offering two models of one leaf | **1** — iteration 5 |
+| Configuration faults invisible to path exploration | **1** — an unsatisfiable minimum |
+| Branch outcomes | 12 of 12 reachable, b1's operands included |
+| Statement coverage of `rule_comment_ratio` | 100% |

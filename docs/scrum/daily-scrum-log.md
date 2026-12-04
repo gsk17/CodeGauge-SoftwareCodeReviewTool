@@ -1690,3 +1690,239 @@ last working day before the review.
 - Impediments: none. US36 `save_review`/`load_history` is mine in Sprint 3 and
   depends on this, so the rejection contract settled today is what that story
   will build on
+
+---
+
+## 2026-12-03 (Sprint 2, day 8)
+
+### Four implementations written. No story closed, so the burndown does not move.
+
+All four cycle-3 functions implemented against the tests written on day 7:
+`count_parameters`, `duplicate_block_score`, `rule_comment_ratio` and
+`parse_record_line`. Each module reached **100% from its own story's tests
+alone** - 68, 57, 58 and 38 statements respectively.
+
+Nothing merged, so the 0/100 rule pays nothing and 26 points remain against an
+ideal of 12.6. That is the largest gap of the sprint and it closes tomorrow.
+
+### A branch mix-up, and what caused it
+
+**All four implementation commits landed on Harshita's branch.** The cause was a
+modified file left in the working tree after a verification run: a tracked file
+that does not exist on the target branch blocks `git checkout`, so three
+checkouts failed, the errors scrolled past inside a pasted command block, and
+each `git add` and `git commit` ran on whichever branch was current.
+
+The commits themselves were correct - right author, right file, right message -
+so the recovery was three cherry-picks onto the proper branches and a
+`reset --hard` plus one cherry-pick on the fourth, followed by a single
+`--force-with-lease` push.
+
+**The force-push was safe only because of where we were in the cycle**: the
+branch had no pull request open and nobody had pulled it. Had a PR existed, the
+correct repair would have been three `git revert` commits instead, leaving the
+mistake and its correction both visible. Recorded because the choice between
+rewriting and reverting is a judgement about who else has the history, not
+about which is tidier.
+
+**The process change, applied from day 9 onward.** Every command block that
+changes branches now opens with `git rev-parse --abbrev-ref HEAD`, so a failed
+checkout prints the wrong branch name before anything is staged. The deeper
+lesson is that a working tree with branch-local modifications is not safe to
+hand a multi-branch script, and checking that is cheaper than recovering from
+it.
+
+### `str.isdigit()` was nearly a defect
+
+`parse_record_line` promises that no stored line can make it raise - the whole
+point of returning `None` for a corrupt line is that `load_history` survives a
+damaged file. The obvious way to check a numeric field is `str.isdigit()`, and
+it would have broken that promise:
+
+| text | `isdigit()` | `int()` |
+|---|---|---|
+| `"2"` | True | 2 |
+| `"٣"` Arabic-Indic | True | 3 - accepted |
+| `"²"` superscript | True | **raises** |
+
+`str.isdigit()` is true for characters with a Unicode digit property that
+`int()` refuses. The guard would have passed and the conversion would have
+crashed.
+
+A stored line containing a superscript is not plausible. **The promise is
+unconditional anyway, because `load_history` depends on it unconditionally** -
+a guard that holds for plausible inputs and fails for implausible ones is not a
+guard. `_is_count` therefore tests characters against the literal
+`"0123456789"`.
+
+**Second time in this project that two apparently equivalent spellings of a
+guard turned out to differ**, after US03's `== 0` versus `< 1` on a negative
+divisor. Both were caught by asking what the path condition actually admits
+rather than what the author intended, which is the habit the symbolic work has
+built.
+
+### Stand-up
+
+**Gunjan**
+- Since yesterday: US08 implemented, `core/scanner.py` at 100% from 38 tests.
+  Bracket-depth tracking across `()`, `[]` and `{}`; the multi-parameter lambda
+  default and the mismatched bracket are both documented rather than solved
+- Tomorrow: US08 white-box, symbolic and concolic cases; merge
+- Impediments: none
+
+**Kasam**
+- Since yesterday: US17 implemented, `core/complexity.py` at 100% from 31
+  tests. Two counts rather than two blocks of text, so it joins the
+  floored-percentage shape as its fifth instance
+- Tomorrow: US17 white-box cases; merge
+- Impediments: none
+
+**Saaket**
+- Since yesterday: US23 implemented, `core/rules.py` at 100% from 36 tests. The
+  mirror works and the contract holds; the claim is now "five rules, one of
+  which transforms its measurement first"
+- Tomorrow: US23 white-box cases, with MC/DC on the new compound guard; merge
+- Impediments: none
+
+**Harshita**
+- Since yesterday: US34 implemented, `core/storage.py` at 100% from 36 tests.
+  A corrupt line returns `None`, a `None` line raises. **One of my own day-7
+  tests was wrong** - it claimed truncation always rejects, and cutting inside
+  the last text field leaves a well-formed line - so commit 2 carries the
+  correction alongside the implementation
+- Tomorrow: US34 white-box cases; merge
+- Impediments: none
+
+---
+
+## 2026-12-04 (Sprint 2, day 9)
+
+### Sprint 2 complete. 63 of 63 points, one working day early.
+
+Four stories merged in rotation - PRs #58 to #61 - closing US08, US17, US23 and
+US34. **26 points, and the sprint finishes on day 9 as Sprint 1 did**, with the
+review and retrospective on Sunday 6 December.
+
+| Member | Story | Points | Module | Merged by |
+|---|---|---|---|---|
+| Gunjan | US08 `count_parameters` | 5 | `core/scanner.py` | Kasam, #58 |
+| Kasam | US17 `duplicate_block_score` | 8 | `core/complexity.py` | Saaket, #59 |
+| Saaket | US23 `rule_comment_ratio` | 5 | `core/rules.py` | Harshita, #60 |
+| Harshita | US34 `parse_record_line` | 8 | `core/storage.py` | Gunjan, #61 |
+
+Commit 3 added twelve white-box files and a section in each member's
+`docs/symbolic/` write-up, which now carry six stories each. **The suite went
+from 994 to 1305 tests**, and `core/` and `model/` together reach **401
+statements at 100%, every file.**
+
+Every member landed their commitment exactly full: Gunjan 11/11, Kasam 18/18,
+Saaket 13/13, Harshita 21/21.
+
+### Three defects that change the answer without changing the path
+
+The sharpest result this sprint produced, and it is about the techniques rather
+than the code. All three were found by **solving a path condition for what it
+admits**, not by exploring where control can go - and no coverage measure looks
+deficient while any of them is missing.
+
+**US08.** `def f(a, key=lambda x, y: x)` takes the identical path to a correct
+two-parameter header and returns 3 instead of 2. The comma inside the lambda
+sits at the parameter separators' own bracket depth, so depth tracking cannot
+distinguish them.
+
+**US23.** `Thresholds.validate("comment_ratio_min", 150)` returns `True`, and a
+minimum above 100 cannot be satisfied by any file. The misconfiguration does
+not announce itself: at `minimum = 150` a perfectly commented file is reported
+**MINOR**, so every file in the project carries a plausible-looking minor
+finding. The 27 November fix added a floor because a small limit collapsed the
+bands; the opposite failure has no ceiling.
+
+**US34.** A `FUNC` line whose tag is corrupted to `REPORT` **parses
+successfully with wrong semantics** - the record comes back as a report named
+`withdraw` with score 2, grade `"5"` and timestamp `"OK"`. The reverse
+corruption is caught. The asymmetry exists because every field REPORT
+type-checks is also numeric in a FUNC line, so `NUMERIC_FIELDS[REPORT]` is a
+strict subset of `NUMERIC_FIELDS[FUNC]`.
+
+**Each is invisible to branch, path and concolic coverage**, because the program
+does exactly what its branches say and the branches are not where the problem
+is. Each is caught by a black-box test written from the specification. That is
+the clearest evidence the project has that the two families of technique are
+not substitutes, and it belongs in the report as the answer to "why both".
+
+### `k = 2` earns its keep in one place and not the other
+
+US08's b3 has a FALSE outcome only when `depth >= 2` after an increment, which
+needs two opening brackets before any closing one. **One iteration cannot
+produce it**, so `k = 1` leaves two branch outcomes unreachable and the bound is
+forced by the control flow.
+
+US33 proved the opposite three days earlier: neither loop body carried state,
+iteration *j* was independent of *j*, and nothing emerged at `k = 3`.
+
+And US34 is neither. Its loop is bounded by `len(NUMERIC_FIELDS[tag])` - a
+**table lookup**, 1 for ISSUE, 4 for REPORT, 5 for FUNC - so an ISSUE line
+cannot reach a second iteration however it is corrupted. `k = 2` is meaningless
+for one third of its inputs and exceeded for the other two thirds.
+
+**Three loops, three different relationships to the same convention.**
+"100% path coverage at k = 2" therefore means three different things in three
+stories, and the write-ups say which each time. Reporting the figure without
+that argument would overstate what the bound bought.
+
+### MC/DC arrived from the exploration side
+
+US23's b1 is `ratio < 0 or ratio > 100`, the rule engine's first compound
+decision. Its TRUE/TRUE row is **unsatisfiable** - no integer is both below 0
+and above 100 - so three inputs give condition coverage and MC/DC together,
+where the usual advice would send a tester looking for a fourth that does not
+exist.
+
+The concolic walk found the same thing from the other direction: negating a
+disjunction offers **two models of one leaf**, and a walk taking only the first
+reports complete path coverage while the second operand was never evaluated
+TRUE. US34's b4 does it again with a different mechanism - the decision is a
+*call*, and satisfying it offers the helper's two leaves.
+
+**So a compound condition and a called predicate are the same hazard for path
+exploration**, and both need a step spent on the route the walk would otherwise
+skip.
+
+### Stand-up
+
+**Gunjan**
+- Since yesterday: US08 merged in #58. 81 tests for the story, `core/scanner.py`
+  at 100%. Reviewed and merged Harshita's US34
+- Today: sprint-close documentation. **US08 was the last blocker on `scan_file`
+  (US09), which is what Task 9 waits on** - and Task 9 still has no story, no
+  points and no sprint slot. On Sunday's agenda
+- Impediments: none
+
+**Kasam**
+- Since yesterday: US17 merged in #59. 69 tests, `core/complexity.py` at 100%.
+  Reviewed and merged Gunjan's US08
+- Today: nothing open
+- Impediments: none. My eight-point estimate came in at 9.5 hours, which is the
+  project rate - so the estimate was right and the shape being simple did not
+  make the story cheap. That is worth discussing on Sunday rather than treating
+  as a miss
+
+**Saaket**
+- Since yesterday: US23 merged in #60. 81 tests, `core/rules.py` at 100%. The
+  rule cluster predicted 4.5 hours and it took 4.5. Reviewed and merged Kasam's
+  US17
+- Today: nothing open
+- Impediments: none. Two items for Sunday: `validate` needs a ceiling as well
+  as a floor, and the stale justification I wrote beside
+  `MIN_SEVERITY_LIMIT` on 27 November needs correcting on `main` in its own
+  commit
+
+**Harshita**
+- Since yesterday: US34 merged in #61. 80 tests, `core/storage.py` at 100%. The
+  round-trip test against US33 is written and passing - the invariant day 4
+  recorded as unassertable. Reviewed and merged Saaket's US23
+- Today: nothing open
+- Impediments: none. **The tag asymmetry is a note for US36**: `load_history`
+  assembles records by tag, so a mis-tagged line would go in the wrong list and
+  the reconstructed report would be wrong rather than incomplete - the one case
+  where "reject, do not raise" does not protect the caller

@@ -61,9 +61,9 @@ Ideal burn 6.3 points per day.
 | 5 | Mon 30 Nov | 31.5 | 44 | 0 | all four cycle-2 implementations written; nothing merged, so the 0/100 rule pays nothing. `serialise_report` moved to `core/storage.py`, where the backlog had always placed it |
 | 6 | Tue 1 Dec | 25.2 | 26 | 18 | US03, US13, US21, US33 merged in #54-#57. **Level with the ideal line for the second time this sprint**; the whole runtime reaches 100% statement coverage, 315 statements |
 | 7 | Wed 2 Dec | 18.9 | 26 | 0 | cycle 3 opens - US08, US17, US23, US34 started, 26 points and the heaviest cycle of the sprint; nothing merged, so the 0/100 rule pays nothing |
-| 8 | Thu 3 Dec | 12.6 | _ | _ | |
-| 9 | Fri 4 Dec | 6.3 | _ | _ | |
-| 10 | Sun 6 Dec | 0.0 | _ | _ | sprint review and retrospective |
+| 8 | Thu 3 Dec | 12.6 | 26 | 0 | all four cycle-3 implementations written, each module at 100% from its own story's tests; nothing merged, so the 0/100 rule pays nothing. The largest gap of the sprint |
+| 9 | Fri 4 Dec | 6.3 | **0** | 26 | US08, US17, US23, US34 merged in #58-#61. **Sprint complete, 63 of 63 points**, one working day ahead of the burn line as Sprint 1 was; suite at 1305 tests, `core/` and `model/` at 401 statements and 100% |
+| 10 | Sun 6 Dec | 0.0 | **0** | — | sprint already closed on day 9; review and retrospective held today |
 
 ## 4. Sprint 3 — 7 to 20 December 2026, 77 points
 
@@ -101,10 +101,10 @@ must finish all nine of their stories:
 
 | Member | Sprint 1 | Sprint 2 | Sprint 3 | Total (target 48) |
 |---|---|---|---|---|
-| Gunjan (M1, scanner) | **9/9** | 6/11 | /26 | 15/46 |
-| Kasam (M2, complexity) | **13/13** | 10/18 | /24 | 23/55 |
-| Saaket (M3, rules) | **18/18** | 8/13 | /16 | 26/47 |
-| Harshita (M4, scoring) | **16/16** | 13/21 | /11 | 29/48 |
+| Gunjan (M1, scanner) | **9/9** | **11/11** | /26 | 20/46 |
+| Kasam (M2, complexity) | **13/13** | **18/18** | /24 | 31/55 |
+| Saaket (M3, rules) | **18/18** | **13/13** | /16 | 31/47 |
+| Harshita (M4, scoring) | **16/16** | **21/21** | /11 | 37/48 |
 
 ## 6. Plotting the charts for the report and the video
 

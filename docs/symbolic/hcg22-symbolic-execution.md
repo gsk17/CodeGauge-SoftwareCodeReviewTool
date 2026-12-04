@@ -1002,3 +1002,241 @@ loudly rather than producing a plausible wrong test.
 | Is `k = 2` necessary? | **No** — proved sufficient; no loop body carries state |
 | Failure modes the function cannot detect | **1** — a `None` field serialising as text |
 | Statement coverage of `serialise_report` | 100% |
+
+---
+
+## US34 — `core.storage.parse_record_line(line)`
+
+Written 4 December 2026, Sprint 2 day 9. Owner: Harshita (hcg22), 8 points.
+
+The inverse of US33, and the only function in the project whose loop bound
+comes from a **table** rather than from the input.
+
+### 1. The function, with branches labelled
+
+```python
+def parse_record_line(line):
+    if line is None:                                # b1
+        raise ValueError("line must not be None")
+    fields = line.split(DELIMITER)
+    tag = fields[0]
+    if tag not in FIELD_COUNTS:                     # b2
+        return None
+    if len(fields) != FIELD_COUNTS[tag]:            # b3
+        return None
+    values = list(fields[1:])
+    for position in NUMERIC_FIELDS[tag]:
+        if not _is_count(fields[position]):         # b4
+            return None
+        values[position - 1] = int(fields[position])
+    return (tag, tuple(values))
+
+def _is_count(text):
+    if text == "":                                  # b5
+        return False
+    for character in text:
+        if character not in _DIGITS:                # b6
+            return False
+    return True
+```
+
+### 2. Symbolic inputs
+
+One symbolic string, with derived terms `fields = line.split("|")`,
+`tag = fields[0]` and `n = len(fields)`.
+
+### 3. The execution tree
+
+| Path | Path condition | Witness | Returns |
+|---|---|---|---|
+| P1 | `line is None` | `None` | ValueError |
+| P2 | `tag` not in the table | `SUMMARY\|…` | `None` |
+| P3 | `tag` valid, `n` wrong | `FUNC\|a\|1\|2\|3\|4\|5` | `None` |
+| P4 | `n` correct, a count is empty | `FUNC\|a\|\|2\|3\|4\|5\|OK` | `None` |
+| P5 | `n` correct, a count holds a non-digit | `FUNC\|a\|x\|2\|3\|4\|5\|OK` | `None` |
+| P6 | all counts are digits | `FUNC\|a\|1\|2\|3\|4\|5\|OK` | `(tag, values)` |
+
+Six leaves. **P4 and P5 are one leaf of the parser reached through the two
+different leaves of `_is_count`.**
+
+### 4. Finding 1 — the loop bound comes from a table, not from the input
+
+Every other loop analysed here is bounded by the length of something the caller
+passed: US02 walks a line's characters, US08 a parameter list, US33 a report's
+records. **This loop is bounded by `len(NUMERIC_FIELDS[tag])` — 1, 4 or 5
+depending on which of three literal tags the data names.**
+
+| tag | iterations |
+|---|---|
+| ISSUE | 1 — a second is unreachable for **any** input |
+| REPORT | 4 |
+| FUNC | 5 |
+
+An ISSUE line cannot reach a second iteration however it is corrupted, because
+the table says there is one numeric field and the table is not data. **That
+makes the `k = 2` convention meaningless for one third of this function's
+inputs and exceeded for the other two thirds** — the only loop in the project
+whose bound is neither a convention nor an input property.
+
+The testing consequence: a rejection at the fifth numeric field is a different
+path from one at the first, and only a FUNC line can reach it.
+
+### 5. Finding 2 — `str.isdigit()` would have turned a rejection into a crash
+
+`_is_count` tests characters against the literal `"0123456789"` rather than
+calling `str.isdigit()`. The two differ, and the difference is a defect:
+
+| text | `isdigit()` | `int()` |
+|---|---|---|
+| `"2"` | True | 2 |
+| `"٣"` (Arabic-Indic) | True | 3 — accepted |
+| `"²"` (superscript) | True | **raises** |
+
+`str.isdigit()` is true for characters with a Unicode digit property that
+`int()` does not accept, superscripts among them. An implementation using it
+would pass the guard and then raise inside the conversion, **breaking the one
+promise this function makes** — that no stored line can make it raise.
+
+A file containing `FUNC|f|¹|2|3|4|5|OK` is not plausible, but it does not have
+to be: the promise is unconditional because `load_history` depends on it
+unconditionally. **A guard that holds for plausible inputs and fails for
+implausible ones is not a guard, it is a hope.**
+
+This is the second time in the project that two apparently equivalent spellings
+of a guard turned out to differ — **US03 finding 2 was the first**, where
+`== 0` and `< 1` diverged on a negative divisor. Both were caught by asking
+what the path condition actually admits rather than what the author intended.
+
+### 6. Finding 3 — `!=` on the field count is what contains the delimiter damage
+
+b3 compares with `!=`, so it rejects in both directions. Written `<` it would
+accept a long line — and a long line is exactly how US33's unescaped delimiter
+arrives: a `|` inside a message makes an ISSUE line six fields, and the extra
+field would be silently dropped while the message came back truncated at the
+pipe.
+
+So the strictness is not defensive tidiness. **It is the mechanism by which
+US33's documented limitation becomes a contained failure instead of silent data
+corruption**, and it is the reason the tagged format beats a header declaring
+counts: one bad line is refused and the rest of the file is read.
+
+### 7. Finding 4 — the numeric mask disambiguates REPORT from FUNC, but only one way round
+
+REPORT and FUNC both carry eight fields, so the count cannot tell them apart.
+Their numeric masks differ:
+
+```
+REPORT  positions 2,3,4,5      code, comment, blank, score
+FUNC    positions 2,3,4,5,6    start_line, loc, params, depth, cc
+```
+
+**A REPORT line relabelled FUNC is rejected**, because position 6 holds the
+grade — a letter — where FUNC expects `cc`:
+
+```
+FUNC|a.py|40|8|5|85|B|2026-12-04T09:00:00   ->  None,  "B" is not a count
+```
+
+**A FUNC line relabelled REPORT is accepted**, because every position REPORT
+checks is numeric in a FUNC line too:
+
+```
+REPORT|withdraw|12|20|3|2|5|OK  ->  (REPORT, ("withdraw", 12, 20, 3, 2, "5", "OK"))
+```
+
+The record comes back as a report whose file is called `withdraw`, whose score
+is 2, whose grade is `"5"` and whose timestamp is `"OK"`. **Nothing raises and
+nothing is reported.**
+
+So a single corrupted byte in a tag is caught in one direction and silently
+mis-parsed in the other. The asymmetry is a property of which fields the two
+tags happen to type, not of any decision anyone made. It would be closed by
+validating the grade against `A`–`F` or the timestamp against a shape, neither
+of which this story requires.
+
+**Flagged for US36.** `load_history` reads a whole file; if it assembles
+records by tag it will put that mis-parsed line in the wrong list, and the
+report it reconstructs will be **wrong rather than incomplete** — a worse
+outcome than a rejection, and the one case where the "reject, do not raise"
+contract does not protect the caller.
+
+### 8. Finding 5 — the None/empty distinction is a policy, and it is one branch
+
+`parse_record_line(None)` raises; `parse_record_line("")` returns `None`. The
+two are adjacent — b1 then b2 — and encode the decision taken on 2 December:
+**data faults return, caller faults raise.**
+
+Symbolically they are the same shape of input: a value the caller supplied that
+is not a stored line. The split is a policy, not a consequence of the
+arithmetic, which is why it is the only thing here a reader could reasonably
+have expected to go the other way.
+
+### 9. Concolic walk
+
+Seeded with `serialise_report`'s own output for a real method — so the first
+concrete run is the round trip the story was waiting for.
+
+| It. | Input | Path | Negated | Next |
+|---|---|---|---|---|
+| 1 | `FUNC\|withdraw\|12\|20\|3\|2\|5\|OK` | P6 | b4 via b6 | `…\|x\|5\|OK` |
+| 2 | `FUNC\|withdraw\|12\|20\|3\|x\|5\|OK` | P5 | b4 via b5 | `…\|\|5\|OK` |
+| 3 | `FUNC\|withdraw\|12\|20\|3\|\|5\|OK` | P4 | b3 | drop a field |
+| 4 | `FUNC\|withdraw\|12\|20\|3\|2\|5` | P3 | b2 | `SUMMARY\|…` |
+| 5 | `SUMMARY\|withdraw\|12\|20\|3\|2\|5\|OK` | P2 | b1 | `None` |
+| 6 | `None` | P1 | none | — |
+
+Six iterations, six paths, **100% path coverage with no backtracking.**
+
+**The step that negated a helper's branch, not the caller's.** b4 is not a
+predicate over the input — it is the return value of a call with two leaves of
+its own, so the solver must choose **which** of the helper's branches to
+satisfy: an empty field (b5) or a non-digit one (b6). Both make b4 TRUE and
+both reach the same leaf of the parser, so iterations 1 and 2 take one each.
+
+This is US23's iteration 5 from the other direction. There a single decision
+was a disjunction and negating it offered two models; here a single decision is
+a **call** and satisfying it offers two. **In both cases path coverage of the
+caller is reached while a branch of the condition stays unevaluated.**
+
+**The step where the solver had to shorten the input.** Iteration 3 negates b3,
+a constraint on a *derived length*, so the answer is not a different character
+but a different number of fields. Both directions model it; removing one is
+chosen because it is the corruption a truncated write produces, and surviving a
+truncated write is what `load_history` needs. **The negated predicate does not
+say which direction matters — the story does.**
+
+**The step with no natural representative.** Negating b2 needs a tag outside a
+table of three literals, so the models are every other string in the world and
+nothing narrows them. `SUMMARY` is chosen because it is a *plausible* tag — the
+sort of thing a future story might add — rather than random junk. Unlike US03's
+`L = 0` or US13's `limit + 6` there is **no edge to sit on**: the first
+negation in the project whose model space has no boundary, and the reason the
+choice is argued rather than derived.
+
+**What the walk does not reach.** Finding 4, the most consequential thing the
+symbolic analysis found. A FUNC line relabelled REPORT **takes P6** — the valid
+path — and returns a well-formed tuple with wrong semantics. Every branch
+outcome is identical to a correct REPORT line's, so no negation can produce it
+and no coverage measure is deficient while it is missing.
+
+It joins US08's lambda default and US23's unsatisfiable minimum: **three
+defects in this sprint that change the answer without changing the path.** All
+three were found by solving the path condition for what it admits rather than
+by exploring where control can go, and that contrast is the clearest result
+Sprint 2 produced about the techniques themselves.
+
+### 10. Coverage
+
+| Measure | Value |
+|---|---|
+| Paths in the tree | 6 |
+| Paths tested | 6 |
+| Leaves of the parser reached by two helper leaves | **1** — P4 and P5 share b4 |
+| Loop bound | **a table lookup** — 1, 4 or 5 by tag |
+| Is `k = 2` meaningful? | **No** — meaningless for ISSUE, exceeded for FUNC |
+| Near-defects found by solving rather than exploring | **2** — `isdigit`, the tag asymmetry |
+| Defects invisible to path exploration | **1** — FUNC relabelled REPORT |
+| Negations offering two models of one leaf | **1** — iteration 1/2 |
+| Negations with no boundary in the model space | **1** — iteration 4 |
+| Branch outcomes | 12 of 12 |
+| Statement coverage of `parse_record_line` and `_is_count` | 100% |

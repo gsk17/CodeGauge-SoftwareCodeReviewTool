@@ -967,3 +967,210 @@ properties *within* leaves rather than between them.
 | Operator choices invisible to black-box testing | **1** — b4's `>` versus `>=` |
 | Branch outcomes | 8 of 8 |
 | Statement coverage of `nesting_penalty` | 100% |
+
+---
+
+## US17 — `core.complexity.duplicate_block_score(duplicate_lines, total_lines)`
+
+Written 4 December 2026, Sprint 2 day 9. Owner: Kasam (khm12), 8 points.
+
+The project's **fifth floored percentage**, and the second whose
+division-by-zero guard is reachable by exactly one input.
+
+### 1. The function, with branches labelled
+
+```python
+def duplicate_block_score(duplicate_lines, total_lines):
+    if duplicate_lines < 0:                    # b1
+        raise ValueError(...)
+    if total_lines < 0:                        # b2
+        raise ValueError(...)
+    if duplicate_lines > total_lines:          # b3
+        raise ValueError(...)
+    if total_lines == 0:                       # b4
+        return 0
+    return duplicate_lines * 100 // total_lines
+```
+
+### 2. Symbolic inputs
+
+Two symbolic integers: **D** for `duplicate_lines`, **T** for `total_lines`.
+No derived terms.
+
+### 3. The execution tree
+
+| Path | Path condition | Witness | Returns |
+|---|---|---|---|
+| P1 | `D < 0` | `(-1, 100)` | ValueError, `duplicate_lines` |
+| P2 | `D >= 0, T < 0` | `(0, -1)` | ValueError, `total_lines` |
+| P3 | `D >= 0, T >= 0, D > T` | `(1, 0)` | ValueError, `duplicate_lines` |
+| P4 | `D >= 0, T >= 0, D <= T, T == 0` | `(0, 0)` | `0` |
+| P5 | `D >= 0, T >= 0, D <= T, T > 0` | `(6, 100)` | `D * 100 // T` |
+
+Five leaves, five paths, no infeasible combinations — the tree is a chain.
+
+### 4. Finding 1 — P4's path condition has exactly one solution
+
+```
+D >= 0  and  T >= 0  and  D <= T  and  T == 0
+```
+
+T is pinned by the equality, and `D >= 0 and D <= 0` pins D. **The
+empty-function branch is reachable by precisely one input out of an infinite
+domain.**
+
+This is the second time this shape has appeared — **US04's b3 was the first,
+for the same reason.** Two of the project's five floored percentages have a
+singleton guard, and in both the guard is the division-by-zero protection. That
+makes it a property of the shape rather than a coincidence of one story.
+
+The consequence US04 recorded holds again: equivalence partitioning normally
+picks a representative and accepts the risk it is untypical, but a singleton
+partition makes the test exhaustive over it and admits no boundary analysis,
+because it has no interior. The branch also cannot be reached by accident in
+production — a caller that miscounts cannot stumble into it; only a genuinely
+empty function arrives.
+
+### 5. Finding 2 — three guards make the fourth one's equality safe
+
+b4 is `T == 0` where a defensive programmer writes `T <= 0`. Symbolically the
+two are equivalent, because the path condition already contains `T >= 0`, which
+makes `T < 0` unsatisfiable. `T <= 0 and T != 0` is an **infeasible path**.
+
+**The equivalence is inherited, not intrinsic.** Delete b2:
+
+| Input | `== 0` | `<= 0` |
+|---|---|---|
+| `(0, -5)` | divides to 0 | 0 — agree by luck |
+| `(3, -5)` | divides to **−60** | 0 |
+
+Python floors toward negative infinity, so a negative total yields a negative
+percentage rather than an error — and `duplication` feeds a report, where a
+negative figure is worse than a wrong positive one because no reader can
+interpret it.
+
+b3 carries its own weight: without it `(1, 0)` reaches b4 and reports **no
+duplication** for a function with a duplicate line and no lines. Each guard
+protects a different fault below it — the same structure US04 found, with one
+more layer.
+
+### 6. Finding 3 — 100 is returned iff `D == T` and `T > 0`
+
+```
+D * 100 // T == 100   <=>   D * 100 >= 100T   <=>   D >= T
+```
+
+and `D <= T` holds on P5 by b3, so `D == T`. **100 means every line of a
+non-empty function is duplicated, and nothing else.**
+
+That is what flooring buys. Under rounding, `D/T >= 0.995` would also report
+100, so 198 duplicated lines of 199 would read as entirely duplicated.
+
+### 7. Finding 4 — 0 is returned for a band of inputs that do contain duplication
+
+```
+D * 100 // T == 0   <=>   D * 100 < T   <=>   D <= (T - 1) // 100
+```
+
+So 0 covers more than one input whenever `T > 100`. **A 500-line function needs
+five duplicated lines before the figure moves off zero**; four report as none.
+
+The report cannot distinguish "no duplication" from "duplication below the
+metric's resolution", and `rule_duplication` (US25) will compare that figure
+against `duplicate_limit`, so the blindness reaches the findings. The honest
+reading of a 0 is "below 1%" — the same conclusion US04 reached about its own
+zero.
+
+### 8. Finding 5 — the resolution is the function's length
+
+D ranges over 0 to T inclusive and the map into 0–100 is monotone, so the
+number of distinct figures a function of T lines can produce is
+
+```
+min(T + 1, 101)
+```
+
+A three-line function can report only **0, 33, 66 or 100** — nothing between 1%
+and 32% exists for it. A 200-line function reaches all 101.
+
+**Percentages of small denominators are coarse, and the report shows them to
+the same precision as percentages of large ones.** A property of the measure
+rather than a defect, worth stating because a reviewer comparing a 3-line
+function's 33% against a 300-line function's 33% is comparing one line against
+a hundred.
+
+### 9. Finding 6 — scaling is exact, and provably so
+
+```
+(D * f) * 100 // (T * f) == D * 100 // T       for every integer f >= 1
+```
+
+**Proof.** Write `D * 100 = qT + r` with `0 <= r < T`. Then
+`D * 100 * f = q(Tf) + rf` with `0 <= rf < Tf`, so `rf` is the remainder and
+`q` the quotient. The factor cancels before the floor is taken. ∎
+
+Same proof as US03 finding 5, and the same contrast with `classify_severity`'s
+`limit + limit // 2`, where the floor is applied *before* the comparison and
+the invariance survives only because no integer can occupy the gap. **Three
+functions in this project floor after dividing and one floors before
+comparing**, and only the latter needs its scaling checked exhaustively rather
+than proved.
+
+### 10. Concolic walk
+
+Seeded with `(6, 100)` — six duplicated lines in a hundred, exactly the default
+`duplicate_limit`.
+
+| It. | Input | Path | Negated | Next |
+|---|---|---|---|---|
+| 1 | `(6, 100)` | P5 | `T > 0` | `(0, 0)` |
+| 2 | `(0, 0)` | P4 | `D <= T` | `(1, 0)` |
+| 3 | `(1, 0)` | P3 | `T >= 0` | `(0, -1)` |
+| 4 | `(0, -1)` | P2 | `D >= 0` | `(-1, 100)` |
+| 5 | `(-1, 100)` | P1 | none | — |
+
+Five iterations, five paths, **100% path coverage with no backtracking.**
+
+**The step that had no choice, for the second time in the project.** Iteration
+1 negates `T > 0` and is handed `D >= 0 and T >= 0 and D <= T and T == 0`,
+which has **exactly one model, `(0, 0)`.**
+
+US04's iteration 2 was the first step in this project with a unique model, and
+recorded that it was the clearest illustration of what a solver does — it
+reports a model of a constraint system, and when the system pins the model
+there is no room for the tool's taste. **This is the second, and it confirms
+the pattern rather than the coincidence**: both are the division-by-zero guard
+of a floored percentage. The seed is irrelevant to this step; `(1, 2)` or
+`(4999, 5000)` produce the same `(0, 0)`.
+
+**The step where the usual safeguard does not apply.** Iteration 2 negates
+`D <= T` and must drop `T == 0`. A solver carrying it forward gets
+`D >= 0 and T == 0 and D > T`, which is **satisfiable** — `(1, 0)` models it
+too — and would produce a passing test on the same leaf. So the mistake is
+available and invisible in the outcome, as in US04 and US03, rather than caught
+by unsatisfiability as in US13.
+
+Worse than US03's case: there the chosen witness violated the incorrect prefix,
+so the data distinguished them. **Here `(1, 0)` satisfies both prefixes, so not
+even the test data reveals which constraint it came from.** The only protection
+is the derivation being written down, which is what this section is.
+
+**What the walk does not reach.** Everything inside P5, which is where the
+measurement lives — findings 3 to 6 are all within it. **Five iterations is
+complete path coverage of a function whose behaviour path coverage cannot
+see**, the same conclusion US03 and US04 reached.
+
+### 11. Coverage
+
+| Measure | Value |
+|---|---|
+| Paths in the tree | 5 |
+| Paths tested | 5 |
+| Infeasible paths found | **1** — `T <= 0 and T != 0`, unsatisfiable given b2 |
+| Singleton partitions | **1** — P4, the second in the project |
+| Negations with a unique model | **1** — iteration 1 |
+| Negations whose wrong prefix is satisfiable *and* indistinguishable | **1** — iteration 2 |
+| Guards proved load-bearing for the arithmetic | **2** — b2 and b3 |
+| Distinct outputs for a function of T lines | `min(T + 1, 101)` |
+| Branch outcomes | 8 of 8 |
+| Statement coverage of `duplicate_block_score` | 100% |

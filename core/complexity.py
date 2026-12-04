@@ -163,3 +163,44 @@ def nesting_penalty(depth, limit):
     if charged > NESTING_PENALTY_CAP:      # strictly greater - see above
         return NESTING_PENALTY_CAP
     return charged
+
+
+def duplicate_block_score(duplicate_lines, total_lines):
+    """Duplication as a whole-number percentage - US17.
+
+    Takes the two counts the scanner produced, not two blocks of text.
+    `core/scanner.py` is the only module in this project that reads characters,
+    and `FunctionRecord.duplicate_lines` has existed since Sprint 0 as the
+    integer it hands over. Comparing lines to find duplicates is the scanner's
+    work; converting a count into a percentage is this function's.
+
+    **An empty function returns 0, not an error.** A denominator of zero makes
+    the obvious implementation raise `ZeroDivisionError` - a crash rather than a
+    measurement - and a function with no lines contains no duplication, so 0 is
+    the honest answer and the caller is not made to special-case it. This is
+    the same decision `comment_ratio_percent` took at US04 for the same reason.
+
+    **The result is floored.** 1 duplicate line in 3 is 33.33%, reported as 33.
+    The fifth function in the project to floor a derived measure, on the
+    argument the others use: a derived measure must never overstate what it
+    measured, because over-reporting invents a finding while under-reporting
+    merely misses one. Flooring also keeps 100 meaningful - it means every line
+    is duplicated and nothing else.
+
+    **More duplicates than lines is rejected, not clamped.** It cannot happen: a
+    duplicate line is one of the function's own. A caller producing it has a
+    counting bug, and clamping to 100 would hide that bug inside a
+    plausible-looking figure.
+    """
+    if duplicate_lines < 0:
+        raise ValueError("duplicate_lines must not be negative, got %r"
+                         % (duplicate_lines,))
+    if total_lines < 0:
+        raise ValueError("total_lines must not be negative, got %r"
+                         % (total_lines,))
+    if duplicate_lines > total_lines:      # impossible; a caller counting wrongly
+        raise ValueError("duplicate_lines %r exceeds total_lines %r"
+                         % (duplicate_lines, total_lines))
+    if total_lines == 0:                   # an empty function duplicates nothing
+        return 0
+    return duplicate_lines * 100 // total_lines   # floored, never rounded up

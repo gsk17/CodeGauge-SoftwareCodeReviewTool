@@ -19,18 +19,20 @@ project **#17, Software Code Review Tool**.
 |---|---|---|
 | Sprint 0 — design and planning | 4–7 Nov 2026 | **complete** |
 | Sprint 1 | 9–22 Nov 2026 | **complete** — 12 of 12 stories, 56 of 56 points |
-| Sprint 2 | 23 Nov–6 Dec 2026 | not started |
+| Sprint 2 | 23 Nov–6 Dec 2026 | **complete** — 12 of 12 stories, 63 of 63 points |
 | Sprint 3 | 7–20 Dec 2026 | not started |
 | Hardening | 21–27 Dec 2026 | not started |
 | Report, video, packaging | 28 Dec–3 Jan 2027 | not started |
 | Submitted | 4 Jan 2027 | not started |
 
-**User stories:** 12 of 36 done · 56 of 196 story points · **Sprint 1 complete**
-**Tests:** 492 passing · **Coverage:** 100% of `core/`, 99% overall
+**User stories:** 24 of 36 done · 119 of 196 story points · **Sprint 2 complete**
+**Tests:** 1305 passing · **Coverage:** 100% of `core/` and `model/`, 401 statements
 
-*As of 20 November 2026. Velocity 56, nothing carried over. CPI 1.70, SPI 1.00 — the
-sprint delivered exactly what it committed, on time, in 40% fewer hours than budgeted.
-Sprint 2 begins 23 November.*
+*As of 4 December 2026. Velocity 63, nothing carried over, and the sprint closed on day 9
+for the second time running. CPI 1.61, SPI 1.00. Sprint 2 cost 78.5 hours against a 126
+hour budget — and against the 80 hours the Sprint 1 retrospective set as the trigger for
+reopening Sprint 3's scope, which it came within ninety minutes of. Sprint 3 begins
+7 December; its review on 6 December has the scope decision on the agenda.*
 
 <!-- PHASE: update this table and these two lines at every sprint review. -->
 
@@ -175,6 +177,82 @@ The line reaches **zero on day 9** against an ideal of 5.6, so the sprint closed
 working day ahead of its own burn line — having been 4.4 points behind it a week earlier.
 All 56 committed points were delivered and nothing was carried over.
 
+### Sprint 2 burndown
+
+![Sprint 2 burndown chart](docs/measurement/burndown-sprint2.png)
+
+Ideal against actual, 63 points over 10 working days, generated the same way:
+
+```bash
+python docs/measurement/scripts/burndown.py 2
+```
+
+| Day | Date | Ideal | Actual | Variance |
+|---|---|---|---|---|
+| 0 | Mon 23 Nov | 63.0 | 63 | +0.0 |
+| 1 | Tue 24 Nov | 56.7 | 63 | +6.3 |
+| 2 | Wed 25 Nov | 50.4 | 63 | +12.6 |
+| 3 | Thu 26 Nov | 44.1 | 44 | **−0.1** |
+| 4 | Fri 27 Nov | 37.8 | 44 | +6.2 |
+| 5 | Mon 30 Nov | 31.5 | 44 | +12.5 |
+| 6 | Tue 1 Dec | 25.2 | 26 | **+0.8** |
+| 7 | Wed 2 Dec | 18.9 | 26 | +7.1 |
+| 8 | Thu 3 Dec | 12.6 | 26 | +13.4 |
+| 9 | Fri 4 Dec | 6.3 | **0** | **−6.3** |
+| 10 | Sun 6 Dec | 0.0 | 0 | +0.0 |
+
+**The sawtooth is regular, and that is the difference from Sprint 1.** The sprint
+ran as three cycles of four stories — one per member — each taking three days:
+failing tests, implementation, then white-box cases and the merges. Nothing is
+earned until a story merges under the 0/100 rule, so each cycle climbs away from
+the ideal line for two days and lands back on it on the third.
+
+| Cycle | Days | Stories | Points | Variance at the end of the cycle |
+|---|---|---|---|---|
+| 1 | 1–3 | US04, US14, US22, US31 | 19 | −0.1 |
+| 2 | 4–6 | US03, US13, US21, US33 | 18 | +0.8 |
+| 3 | 7–9 | US08, US17, US23, US34 | 26 | −6.3 |
+
+**Twice the line returned to within one point of the ideal**, on days 3 and 6,
+and the third cycle overshot it because the sprint finished a day early. Sprint 1's
+chart has a lost Friday and a recovery weekend in it; this one has no gaps and no
+unplanned sessions.
+
+Two things the staircase hides and the table shows:
+
+- **Day 8 is the widest the gap ever got** — 13.4 points behind, with every
+  implementation written and nothing merged. A reader of the chart alone would
+  see a project a day from its deadline and half its points outstanding. A reader
+  of the [daily scrum log](docs/scrum/daily-scrum-log.md) sees four modules at
+  100% coverage waiting for their white-box commits. **The 0/100 rule makes the
+  worst-looking day of the sprint the day before it closes**, and that is a
+  property of the measure rather than of the work.
+- **Cycle 3 carried 26 of the 63 points** — the two eight-pointers landed in the
+  same cycle, which is why its slope is steeper than the other two and why it was
+  the only cycle with no slack behind it.
+
+### A note on how this chart was recorded
+
+[burndown-data.csv](docs/measurement/burndown-data.csv) is appended by
+`scripts/daily_scrum.sh` at each stand-up, and for Sprint 2 **it was kept only to
+day 1.** The daily record exists in
+[burndown-and-velocity.md](docs/measurement/burndown-and-velocity.md), which was
+committed at every stand-up — days 2 and 3 on 26 November, day 4 on the 27th,
+day 5 on the 30th, day 6 on 1 December, day 7 on the 2nd, days 8 and 9 on the 4th
+— so the commit history of that file is the evidence that the line was recorded
+as the sprint ran.
+
+**The CSV rows for days 2 to 10 were reconstructed from it on 4 December**, and
+the chart above is therefore generated from a file that is accurate but not
+contemporaneous. Said plainly rather than left for a marker to infer from the
+commit dates: a single sprint-end commit to the CSV looks exactly like a burndown
+drawn at the end of the sprint, and the only thing that distinguishes them is
+the other file's history.
+
+Keeping two records of the same numbers and updating one of them is the process
+fault here, and it is on the Sprint 2 retrospective agenda. The fix is to drive
+the markdown table from the CSV, or to delete one of them.
+
 ## Known limitations
 
 CodeGauge analyses source **line by line** and never executes it. That choice is
@@ -227,10 +305,12 @@ found by symbolic execution rather than by testing**.
 | 13 | **Python only, and syntactically valid Python at that.** There is no parse step, so a file with a syntax error is scanned rather than rejected. | Measurements from a broken file are meaningless but are reported without warning. |
 | 14 | **No cross-file analysis.** Each file is reviewed independently. | Duplication is detected within a file, not between files, and an over-complex function is not attributed to the module it belongs to. |
 
-### Open defect: the validator allows the hazardous configuration
+### Defect 9, closed: the validator allowed the hazardous configuration
 
-Limitation 9 is different in kind from the rest of this list, and is recorded
-here rather than quietly fixed.
+Limitation 9 was different in kind from the rest of this list, and was recorded
+here rather than quietly fixed. It is now closed, and the record of how is kept
+below because it is the clearest thing this project has to show for the
+measurement work.
 
 The chain is: the symbolic execution of `classify_severity` showed that a limit
 of 1 makes the MINOR and MAJOR bands unsatisfiable; the inter-procedural
@@ -249,14 +329,43 @@ The validator's docstring gives its reasoning - "a threshold of zero or less
 would make every rule fire on every function" - which is correct as far as it
 goes and was written before the banding had been analysed.
 
-**This has not been changed.** `model/thresholds.py` is shared scaffolding
-rather than any member's graded story, it has its own tests in
-`tests/test_model.py`, and the fix is a one-character change whose justification
-is three pages of path conditions. Changing it quietly would throw away the only
-part of it that is worth anything. It goes to the Sprint 1 review as a finding
-with a decision attached, and whatever is decided - tighten the validator to 2,
-or warn at 1 and allow it - will be recorded in
-[sprint-1-retrospective.md](docs/scrum/sprint-1-retrospective.md).
+`model/thresholds.py` is shared scaffolding rather than any member's graded
+story, so it went to the Sprint 1 review as a finding with a decision attached
+rather than being quietly fixed - changing it silently would have thrown away
+the only part of it that is worth anything.
+
+**Closed on 30 November 2026** in PR #53, as the retrospective agreed: the
+floor for a severity limit is now 2, and `reachable_severities` reports the
+bands a given limit can actually produce rather than forbidding the
+configuration. The fix was expected to be a one-character change and was seven
+lines and a partition, because `comment_ratio_min` is a minimum percentage
+compared directly and must not carry the floor - a distinction nobody had
+noticed until the fix was written.
+
+Three things came out of it that are worth more than the fix:
+
+- **A Sprint 0 test had been asserting the defect for three weeks.**
+  `tests/test_model.py` contained
+  `assert Thresholds.validate("complexity_limit", 1) is True`, passing the
+  whole time on a function at 100% branch coverage. **The defect could not
+  have been found by adding tests, because the tests agreed with the code.**
+- **`model/thresholds.py` reached 100%.** Line 43 inside `validate` had been
+  the only uncovered line in the project since Sprint 1 - in the same function
+  as the defect, which is not a coincidence: it was the branch no test had a
+  reason to reach because no test disagreed with the code.
+- **The justification recorded beside the fix has since become false.** It says
+  `comment_ratio_min` is exempt because it is "compared directly, never
+  banded", and US23 `rule_comment_ratio` (4 December) bands it through a mirror
+  transformation. The exemption still holds for a sharper reason - a bounded
+  shortfall loses no information, where an unbounded measurement collapsed into
+  one band does - and correcting the note is on the Sprint 2 retrospective
+  agenda. Left visible here rather than silently rewritten.
+
+**And the opposite failure is still open.** `validate` has a floor and no
+ceiling, so `comment_ratio_min = 150` is accepted, cannot be satisfied by any
+file, and reports every file in the project as MINOR rather than announcing
+itself. Found by the symbolic execution of US23 and carried to the 6 December
+review.
 
 It is also the clearest answer this project has to "what did the measurement
 tell you": a defect that no test suite would have found, reached by analysis,

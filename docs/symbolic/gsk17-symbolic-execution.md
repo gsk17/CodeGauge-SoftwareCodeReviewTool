@@ -1019,3 +1019,230 @@ black-box suite sampling P3 exists alongside it.
 | Branch outcomes | 4 of 4 |
 | Statement coverage of `depth_from_indent` | 100% |
 | Behaviour inside the arithmetic leaf | 4 solved properties, none reachable by path exploration |
+
+---
+
+## US08 — `core.scanner.count_parameters(line)`
+
+Written 4 December 2026, Sprint 2 day 9. Owner: Gunjan (gsk17), 5 points.
+
+**The most branched function in the project**, and the first since US02 whose
+loop carries state — which makes it the first where the unrolling bound is
+provably necessary rather than conventional.
+
+### 1. The function, with branches labelled
+
+```python
+def count_parameters(line):
+    stripped = line.strip()
+    if not is_function_header(stripped):       # b1
+        raise ValueError(...)
+    depth, closed, current, parameters = 0, False, "", []
+    for character in stripped[stripped.index("("):]:
+        if character in _OPENING:              # b2
+            depth = depth + 1
+            if depth == 1:                     # b3
+                continue
+        elif character in _CLOSING:            # b4
+            depth = depth - 1
+            if depth == 0:                     # b5
+                closed = True
+                break
+        if depth == 1 and character == ",":    # b6  — a conjunction
+            parameters.append(current); current = ""
+        else:
+            current = current + character
+    if not closed:                             # b7
+        raise ValueError(...)
+    parameters.append(current)
+    count = 0
+    for parameter in parameters:
+        text = parameter.strip()
+        if text == "" or text in _MARKERS:     # b8  — a disjunction
+            continue
+        name = text.lstrip("*").split(":")[0].split("=")[0].strip()
+        if name in _RECEIVERS:                 # b9
+            continue
+        count = count + 1
+    return count
+```
+
+### 2. Symbolic inputs
+
+One symbolic string. **The path condition is not a constraint on the input
+alone** — the branches test derived state the loop builds up:
+
+| State | Meaning |
+|---|---|
+| `depth` | brackets open, as an integer |
+| `closed` | whether the parameter list ended |
+| `current` | characters accumulated for one parameter |
+| `parameters` | the list split off so far |
+
+Each character's branch depends on `depth`, which depends on every character
+before it.
+
+### 3. The execution tree
+
+| Path | Path condition | Witness | Returns |
+|---|---|---|---|
+| P1 | not a header | `x = 1` | ValueError |
+| P2 | header, list never closes | `def f(a,` | ValueError |
+| P3 | header, closes, depth never exceeds 1 | `def f(a, b):` | 2 |
+| P4 | header, closes, depth reaches 2 | `def f(a, b=(1, 2)):` | 2 |
+
+Four paths at `k = 2`.
+
+### 4. Finding 1 — `k = 2` is forced by the control flow, and provably so
+
+b3's FALSE outcome requires `depth >= 2` after an increment, which requires
+**two opening brackets before any closing one**. One iteration cannot produce
+it, and neither can any number of iterations seeing at most one bracket each.
+
+So `k = 1` leaves b3 FALSE and b5 FALSE unreachable, and the smallest input
+reaching them is `def f(a, b=(1, 2)):`.
+
+Contrast **US33 finding 3**, which proved the opposite: neither loop body
+carried state, iteration *j* was independent of *j*, and nothing emerged at
+`k = 3`. The project's bound is honoured in both places and earns its keep in
+only one.
+
+Nothing new appears at `k = 3` here either, for a different reason — depth 3
+takes the same branch as depth 2 at every decision, so the behaviour is
+**depth-insensitive above 1**. Two is both necessary and sufficient.
+
+### 5. Finding 2 — b6 is a conjunction, and MC/DC is what the story is about
+
+| `depth == 1` | `character == ","` | outcome | witness |
+|---|---|---|---|
+| TRUE | TRUE | split | `def f(a, b):` — the comma |
+| FALSE | TRUE | accumulate | `def f(x=(1, 2)):` — the inner comma |
+| TRUE | FALSE | accumulate | `def f(ab):` — the `b` |
+| FALSE | FALSE | accumulate | `def f(x=(ab)):` |
+
+Three rows are required for MC/DC — TT, FT and TF — and all three are
+reachable, so the decision is fully covered.
+
+**The FT row is the whole reason this story is five points and not two.** An
+implementation written `inside.split(",")` collapses TT and FT into one outcome
+and is wrong exactly there — and agrees with the correct answer on every other
+row, which is why a suite of "one parameter, two parameters, three parameters"
+cases would pass against it.
+
+### 6. Finding 3 — `closed` is redundant with `depth`, and is kept anyway
+
+`depth` rises only at b2 and falls only at b4, and b4 breaks the moment it
+reaches 0. The first character walked is always `(`, so `depth >= 1` from the
+first iteration. Therefore after the loop `depth == 0` **iff** the loop broke,
+and `not closed` is exactly `depth != 0`.
+
+The flag is kept because the two express different things: `depth` is where the
+scan got to, `closed` is whether the thing scanned was well-formed. Collapsing
+them makes b7 read `if depth != 0`, which is true and says nothing about why
+that is an error. **Recorded as a deliberate redundancy** rather than left for
+a reviewer to find and remove.
+
+### 7. Finding 4 — bracket kinds are not matched
+
+`_OPENING` and `_CLOSING` are sets, so nothing checks that `]` closes `[`:
+
+```
+def f(a]        counted as 1
+def f(a, b}     counted as 2
+```
+
+`depth` falls to 0 on the mismatched closer, b5 fires, the list is treated as
+well-formed. Matching kinds needs a stack rather than a counter — parsing, not
+scanning.
+
+No importable Python reaches this, so the answer is of no consequence. Pinned
+so the behaviour is known rather than discovered. **The second limitation in
+this one function traceable to the no-`ast` constraint**, after the lambda
+default.
+
+### 8. Finding 5 — the name extraction only has to be right about a prefix
+
+```python
+name = text.lstrip("*").split(":")[0].split("=")[0].strip()
+```
+
+The fixed order looks fragile — a default may hold a colon, an annotation an
+equals sign. It is not, because **the parameter name is always the prefix
+before whichever of `:` or `=` comes first**, and the name contains neither
+character. Checked against annotations holding equals signs, defaults holding
+colons, and both at once.
+
+### 9. Finding 6 — a parameter named `self` is indistinguishable from a receiver
+
+```
+def f(a, self=2)        counted as 1, not 2
+```
+
+`_RECEIVERS` is matched against the extracted name, and the only evidence
+either way *is* the name. Position would not settle it: a receiver is always
+first, but so is the `self` in `def f(self=2)`.
+
+Pathological and not worth code. Recorded because the exclusion is the one part
+of this function that is a **policy** rather than a measurement, and a policy
+implemented by name match has exactly this blind spot.
+
+### 10. Concolic walk
+
+Seeded with `def withdraw(self, amount, currency='GBP'):` — a method signature
+carrying a receiver to exclude and a default to step over.
+
+| It. | Input | Path | Negated | Next |
+|---|---|---|---|---|
+| 1 | `def withdraw(self, amount, currency='GBP'):` | P3 | b6, operand 1 | `def f(x=(1, 2)):` |
+| 2 | `def f(x=(1, 2)):` | P4 | b3 | `def f(a, b):` |
+| 3 | `def f(a, b):` | P3 | b5 | `def f(a,` |
+| 4 | `def f(a,` | P2 | b1 | `x = 1` |
+| 5 | `x = 1` | P1 | none | — |
+
+Five iterations, four paths, **100% path coverage at k = 2 with no
+backtracking.**
+
+**The step where the negation named a state, not an input.** Iteration 1
+negates b6 on its *first* operand. The constraint is not "pick a different
+character" but **"reach a comma while depth is 2"** — and depth is not an
+input. The solver cannot answer by changing one byte; it has to construct a
+prefix that raises depth. `def f(x=(1, 2)):` is the shortest line that does.
+
+That is the difference between solving a path condition over inputs and one
+over derived state. US04's equivalent step had a unique model; US03's had
+infinitely many with an informative boundary. **Here the model space is every
+line whose depth reaches 2 at a comma, and the useful model is the shortest**,
+because a long one satisfies constraints nobody negated.
+
+**The step that reached a leaf already visited.** Iteration 3 negates b5 and
+lands back on P3, which the seed had already reached. The walk still gains: a
+branch outcome is covered that the seed did not reach, though no new leaf
+appears.
+
+**So path coverage and branch coverage come apart here in the opposite
+direction to US33.** There the walk reached every branch and six of ten paths;
+here it reaches every path in four steps and needs a fifth for a branch
+outcome. Neither measure implies the other.
+
+**What the walk cannot reach.** Both recorded limitations, because neither is a
+branch. The lambda default takes **exactly the same path** as a correct
+two-parameter header — every branch outcome identical, only the count differs —
+and so does the mismatched bracket. **A defect that changes the answer without
+changing the path is invisible to path-based exploration.** These are reachable
+only from the specification, which is where they live.
+
+### 11. Coverage
+
+| Measure | Value |
+|---|---|
+| Paths in the tree at `k = 2` | 4 |
+| Paths tested | 4 |
+| Decisions | 9, the most in the project |
+| Compound decisions | **2** — b6 (conjunction), b8 (disjunction) |
+| MC/DC rows required for b6 / reachable | 3 / 3 |
+| Is `k = 2` necessary? | **Yes** — proved; `k = 1` leaves b3 and b5 half-covered |
+| Is `k = 3` informative? | No — behaviour is depth-insensitive above 1 |
+| Redundant state found | **1** — `closed`, kept deliberately |
+| Defects invisible to path exploration | **2** — lambda default, mismatched bracket |
+| Concolic backtracking steps | **0** |
+| Statement coverage of `count_parameters` | 100% |

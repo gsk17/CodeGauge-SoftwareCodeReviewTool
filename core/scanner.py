@@ -78,3 +78,98 @@ def is_function_header(line):
     if stripped.startswith("async def "):  # a coroutine definition
         return True
     return False                           # implicit else: not a definition
+
+
+#: brackets that open a nesting level inside a parameter list
+_OPENING = "([{"
+
+#: brackets that close one
+_CLOSING = ")]}"
+
+#: names a caller never supplies, so they are not counted
+_RECEIVERS = ("self", "cls")
+
+#: markers that separate parameters without being one
+_MARKERS = ("*", "/")
+
+
+def count_parameters(line):
+    """Count the parameters in a function definition header - US08.
+
+    Takes the header line itself, because this module is the only one in the
+    project that reads characters. Returns the number of parameters a caller
+    would have to think about, which is the number `rule_params` compares
+    against `param_limit`.
+
+    **A comma is not a separator.** A header may hold as many commas as it
+    likes inside brackets, and those commas divide nothing:
+
+        def f(a, b=(1, 2), c: Dict[str, int] = None, *args, **kwargs):
+
+    Five parameters, eight commas. Only a comma at the header's own bracket
+    depth separates one parameter from the next, so the walk below tracks depth
+    across `()`, `[]` and `{}` and splits only at depth 1. The `ast` module is
+    not available by the brief, which is why this is a scan rather than a parse.
+
+    **`self` and `cls` are not counted.** `FunctionRecord.param_count` has said
+    "excluding self/cls" since Sprint 0, so the data model decided this before
+    the story existed. The reason is that `rule_params` flags signatures a
+    caller has to satisfy, and a method's receiver is not one of them. The match
+    is exact: `selfish` is a parameter.
+
+    **`*args` and `**kwargs` count as one each**, because each is one parameter
+    from the definition's point of view even though each stands for any number
+    of arguments. A bare `*` or `/` counts as nothing, because nothing is passed
+    for it.
+
+    **A non-header raises rather than returning 0.** `scan_file` will only call
+    this on lines `is_function_header` accepted, so a non-header arriving here
+    is a caller bug and a silent 0 would hide it.
+
+    Known limitation, recorded rather than worked around: a `lambda` taking
+    more than one parameter as a default value puts a comma at the separators'
+    own depth.
+
+        def f(a, key=lambda x, y: x):      counted as 3, the answer is 2
+
+    Distinguishing the two means tracking `lambda` scope, which is parsing
+    rather than scanning. Nothing in this project uses such a default, and the
+    black-box suite pins the behaviour so a reader is not surprised by it.
+    """
+    stripped = line.strip()
+    if not is_function_header(stripped):   # scan_file guarantees this; assert it
+        raise ValueError("not a function definition header: %r" % (line,))
+
+    depth = 0
+    closed = False
+    current = ""
+    parameters = []
+    for character in stripped[stripped.index("("):]:
+        if character in _OPENING:
+            depth = depth + 1
+            if depth == 1:                 # the header's own opening bracket
+                continue
+        elif character in _CLOSING:
+            depth = depth - 1
+            if depth == 0:                 # the parameter list ends here
+                closed = True
+                break
+        if depth == 1 and character == ",":
+            parameters.append(current)     # a separator, not a nested comma
+            current = ""
+        else:
+            current = current + character
+    if not closed:                         # a signature continued on another line
+        raise ValueError("unbalanced parameter list in %r" % (line,))
+    parameters.append(current)             # the last one has no trailing comma
+
+    count = 0
+    for parameter in parameters:
+        text = parameter.strip()
+        if text == "" or text in _MARKERS:  # empty parens, trailing comma, * or /
+            continue
+        name = text.lstrip("*").split(":")[0].split("=")[0].strip()
+        if name in _RECEIVERS:             # exact match: `selfish` still counts
+            continue
+        count = count + 1
+    return count

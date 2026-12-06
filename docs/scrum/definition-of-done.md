@@ -41,7 +41,16 @@ can recover.
 - [ ] A pull request was opened and **reviewed by another member**, who left a comment.
 - [ ] The branch is merged into `main` and **not deleted** - the brief requires branches
       as development evidence.
-- [ ] Hours spent are logged as a comment on the issue, feeding the EVM actual cost.
+- [ ] Hours spent are recorded in `docs/measurement/time-log.md` when the story
+      closes, feeding the EVM actual cost. *(Amended at the Sprint 2
+      retrospective, 6 December 2026: this line previously said "logged as a
+      comment on the issue", which had not been met for any of the 24 closed
+      stories. The line is corrected to name where the data actually lives
+      rather than back-filling 24 issue comments in one sitting, which would be
+      worse evidence than none. **Open question for the team:** where the
+      figures are first written down between the work happening and the story
+      closing is not currently recorded anywhere tracked — see the Sprint 2
+      retrospective.)*
 - [ ] The issue is closed and the board card moved to Done.
 
 ## Per sprint

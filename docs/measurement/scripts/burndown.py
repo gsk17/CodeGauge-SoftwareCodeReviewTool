@@ -21,7 +21,8 @@ MEASUREMENT = os.path.dirname(HERE)
 DATA = os.path.join(MEASUREMENT, "burndown-data.csv")
 
 # Committed points per sprint, from the sprint backlogs.
-COMMITTED = {"1": 56, "2": 63, "3": 77}
+# Sprint 3 was re-cut from 77 to 55 at the Sprint 2 review on 6 December.
+COMMITTED = {"1": 56, "2": 63, "3": 55}
 WORKING_DAYS = 10
 
 

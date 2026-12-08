@@ -65,22 +65,30 @@ Ideal burn 6.3 points per day.
 | 9 | Fri 4 Dec | 6.3 | **0** | 26 | US08, US17, US23, US34 merged in #58-#61. **Sprint complete, 63 of 63 points**, one working day ahead of the burn line as Sprint 1 was; suite at 1305 tests, `core/` and `model/` at 401 statements and 100% |
 | 10 | Sun 6 Dec | 0.0 | **0** | — | sprint already closed on day 9; review and retrospective held today |
 
-## 4. Sprint 3 — 7 to 20 December 2026, 77 points
+## 4. Sprint 3 — 7 to 20 December 2026, 55 points
 
-Ideal burn 7.7 points per day.
+Ideal burn 5.5 points per day.
+
+**Re-scaled from 77 points at the Sprint 2 review on 6 December.** The row
+ideals below were drafted at Sprint 0 against the full 77-point backlog. The
+review priced that scope at roughly 105 hours against 80 of capacity and
+committed 55 points instead, adding Task 9 as three stories and dropping US25
+and the six COULD stories — 35 points in all. The arithmetic is in
+`sprint-3-backlog.md`; the 77-point line is not kept here because the sprint
+was never run against it.
 
 | Day | Date | Ideal remaining | Actual remaining | Closed that day | Note |
 |---|---|---|---|---|---|
-| 0 | Mon 7 Dec | 77.0 | 77 | — | sprint planning |
-| 1 | Tue 8 Dec | 69.3 | _ | _ | |
-| 2 | Wed 9 Dec | 61.6 | _ | _ | |
-| 3 | Thu 10 Dec | 53.9 | _ | _ | |
-| 4 | Fri 11 Dec | 46.2 | _ | _ | |
-| 5 | Mon 14 Dec | 38.5 | _ | _ | |
-| 6 | Tue 15 Dec | 30.8 | _ | _ | |
-| 7 | Wed 16 Dec | 23.1 | _ | _ | |
-| 8 | Thu 17 Dec | 15.4 | _ | _ | |
-| 9 | Fri 18 Dec | 7.7 | _ | _ | |
+| 0 | Mon 7 Dec | 55.0 | 55 | — | sprint planning; scope re-cut from 77 to 55 |
+| 1 | Tue 8 Dec | 49.5 | 55 | 0 | cycle 1 opens — US09, US15, US24, US36a started; nothing merged, so the 0/100 rule pays nothing |
+| 2 | Wed 9 Dec | 44.0 | _ | _ | |
+| 3 | Thu 10 Dec | 38.5 | _ | _ | |
+| 4 | Fri 11 Dec | 33.0 | _ | _ | |
+| 5 | Mon 14 Dec | 27.5 | _ | _ | |
+| 6 | Tue 15 Dec | 22.0 | _ | _ | |
+| 7 | Wed 16 Dec | 16.5 | _ | _ | |
+| 8 | Thu 17 Dec | 11.0 | _ | _ | |
+| 9 | Fri 18 Dec | 5.5 | _ | _ | |
 | 10 | Sun 20 Dec | 0.0 | _ | _ | sprint review and retrospective |
 
 ## 5. Velocity

@@ -1926,3 +1926,127 @@ skip.
   assembles records by tag, so a mis-tagged line would go in the wrong list and
   the reconstructed report would be wrong rather than incomplete - the one case
   where "reject, do not raise" does not protect the caller
+
+---
+
+## 2026-12-08 (Sprint 3, day 1)
+
+### Cycle 1 opens. Four failing test files, and the burndown re-scaled to 55.
+
+The last sprint's first cycle is started: **US09 `scan_file`, US15
+`function_length_rating`, US24 `rule_line_length` and US36a `save_review`** —
+26 of the sprint's 55 points. All eight black-box files observed failing on the
+name that does not exist yet, which is what a commit 1 is for.
+
+**The burndown was re-scaled from 77 points to 55**, and the row ideals with
+it. They were drafted at Sprint 0 against the full backlog; the Sprint 2 review
+priced that scope at roughly 105 hours against 80 of capacity and committed 55
+instead. `scripts/burndown.py` carried the same stale figure and now reads 55
+too, so the chart and the table agree.
+
+The 77-point line is not kept. The sprint was never run against it, and a chart
+showing a baseline nobody worked to would be a worse record than one showing
+the baseline they did.
+
+### Four decisions the stories did not make
+
+**US09 returns a four-tuple, not a `ReviewReport`.** `(records, code_lines,
+comment_lines, blank_lines)`. A report also needs issues, a score and a grade,
+and inventing empty values for them would produce something that looks complete
+and is not — the argument US34 made for returning `(tag, values)` rather than a
+partly-built object. **US37 `review_file` assembles the report; this supplies
+the numbers.**
+
+It fills the eleven `FunctionRecord` fields a line-based scan can measure and
+leaves `cc` and `rating` alone. The data model has said since Sprint 0 that
+those are "filled in by the complexity stage", and US37 is that stage, so a
+record out of `scan_file` is deliberately incomplete and the gaps are fields
+another story owns.
+
+**US15's SHORT band is `loc == 0` and nothing else.** A one-line function is a
+getter or a delegation, not a stub, and a band that fired on it would fire on
+good code. So SHORT is a **singleton partition — the third in the project**,
+after `comment_ratio_percent`'s empty-file guard and `duplicate_block_score`'s.
+Both of those were division-by-zero guards; this one is a deliberate
+description, which makes it the first singleton that exists because the
+specification says so rather than because the arithmetic forces it.
+
+It is also precisely the case US21's docstring deferred here. `rule_length`
+returns `None` for a zero-line function by design, because a rule firing on
+both too much code and no code produces *"function is 0 lines, exceeds limit
+50"*. The rule reports one thing; the rating describes the spectrum, including
+the end the rule cannot speak about.
+
+**US24 measures the longest line in a function, not every long line.** One
+issue per function, naming the line the function starts at. A function with
+forty over-long lines and one with a single over-long line produce the same
+finding.
+
+The alternative is a `FunctionRecord` carrying a list of offending line
+numbers, which makes every downstream function take a list where it currently
+takes an integer. **The project's design principle is that everything after the
+scanner works on integers**, and keeping it is worth more than the precision.
+Recorded in the tests because a reader will reasonably assume `LINE001` means
+"a line is too long" rather than "the longest line is too long", and the two
+differ when they go looking.
+
+**US36a appends and cannot overwrite.** No mode argument, by design: a
+truncating write with the wrong argument loses every past review, and nothing
+in the backlog needs one. It returns the number of lines appended, so a caller
+can check the write succeeded and `load_history` has something to compare its
+rejection count against.
+
+### A three-sprint-old limitation goes live today
+
+`count_parameters` raises on an unbalanced parameter list, because joining
+logical lines is parsing rather than scanning. That has been a documented
+limitation since 2 December and entirely theoretical, because nothing read
+files.
+
+**From today `scan_file` meets real source, where a signature split across
+lines is ordinary rather than hypothetical**, and such a file stops the scan
+rather than being counted. US09's R10 pins the behaviour so it is known rather
+than discovered.
+
+The same is true of `is_function_header` not tracking string state: a line
+inside a triple-quoted block that looks like a definition is read as one. Both
+are inherited, neither is new, and both are now reachable by a file a user
+hands us. **This is the risk most likely to trip on a sample file in cycle 3**,
+and the mitigation is to choose sample files that avoid it rather than to
+pretend it is fixed.
+
+### Stand-up
+
+**Gunjan**
+- Since planning: US09 `scan_file` — failing tests in both black-box packages,
+  observed failing. Returns a four-tuple and fills eleven of `FunctionRecord`'s
+  fields; `cc` and `rating` are US37's
+- Tomorrow: US09 implementation
+- Impediments: none. US09 is the keystone — everything in cycles 2 and 3
+  consumes it — and it is the first function in the project to open a file
+
+**Kasam**
+- Since planning: US15 `function_length_rating` — failing tests in both
+  packages, observed failing. Four bands, sharing US14's two boundaries with
+  SHORT added below at exactly `loc == 0`
+- Tomorrow: US15 implementation
+- Impediments: none
+
+**Saaket**
+- Since planning: US24 `rule_line_length` — failing tests in both packages,
+  observed failing. The sixth rule and the first in two stories to add nothing
+  to the shape; US23 needed a mirror, this one does not
+- Tomorrow: US24 implementation
+- Impediments: none. The cross-rule test now covers five ceiling rules;
+  `rule_comment_ratio` is deliberately outside that set because it agrees
+  through the mirror rather than directly
+
+**Harshita**
+- Since planning: US36a `save_review` — failing tests in both packages,
+  observed failing. Appends, never overwrites, and returns the line count
+- Tomorrow: US36a implementation
+- Impediments: none. The sharp invariant is the **accumulation identity** —
+  after *n* writes the file's line count equals the sum of the returned counts.
+  It catches the bug a single-write test structurally cannot see: joining lines
+  without a trailing newline works perfectly the first time and silently joins
+  two records on the second write

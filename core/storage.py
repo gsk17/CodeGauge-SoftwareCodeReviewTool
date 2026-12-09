@@ -196,3 +196,51 @@ def parse_record_line(line):
             return None
         values[position - 1] = int(fields[position])
     return (tag, tuple(values))
+
+
+def save_review(report, path):
+    """Append a review to the history file - US36a.
+
+    **The first function in the project to write a file.** US33 turns a report
+    into lines and US34 reads one line back; this puts them on disk so a review
+    survives restarting the tool.
+
+    Returns the **number of lines appended**, which is
+    `1 + len(records) + len(issues)` by US33's line-count identity. A caller
+    that wants to know the write succeeded has a number to check, and
+    `load_history` has something to compare against when it reports how many
+    lines it rejected. Returning None would make a successful write of an empty
+    report indistinguishable from a failure - the same confusion US33 avoided
+    by refusing to return an empty list.
+
+    **Append, never overwrite.** There is no mode argument and no way to ask
+    this function to replace a file. A history is the point of the story, a
+    truncating write with the wrong argument loses every past review, and
+    nothing in the backlog needs one. Deleting a history is the user's job in
+    their own shell.
+
+    **Every line is written with a trailing newline, including the last.** US33
+    returns lines without terminators on purpose - "writing the file is US36's
+    job, not this one's" - so the terminator is added here and only here. That
+    is what makes appending safe: a file this function wrote always ends in a
+    newline, so the next append cannot join two records onto one line.
+
+    It is the one thing a careless implementation gets wrong, because
+    `"\n".join(lines)` works perfectly on an empty file and corrupts the
+    second write. The random suite's accumulation identity is the test that
+    catches it.
+
+    **Reviews are concatenated with no separator.** The structure is carried
+    entirely by the tags: a REPORT line starts a review and the FUNC and ISSUE
+    lines after it belong to it until the next REPORT. That is the contract
+    `load_history` reads against, and the reason US33 chose a tag per line over
+    a header declaring counts.
+
+    The report is validated before the file is touched, so a rejected report
+    leaves no file behind.
+    """
+    lines = serialise_report(report)       # raises before anything is opened
+    with open(path, "a", encoding="utf-8") as handle:
+        for line in lines:
+            handle.write(line + "\n")      # the terminator that makes append safe
+    return len(lines)

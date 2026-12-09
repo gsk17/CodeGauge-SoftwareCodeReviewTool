@@ -20,6 +20,7 @@ CODE_NESTING = "NEST001"
 CODE_PARAMS = "PAR001"
 CODE_LENGTH = "LEN001"
 CODE_COMMENTS = "DOC001"
+CODE_LINE_LENGTH = "LINE001"
 
 
 def rule_complexity(cc, limit, line):
@@ -201,3 +202,44 @@ def rule_comment_ratio(ratio, minimum, line):
     severity = classify_severity(minimum + shortfall, minimum)   # mirrored
     message = "comment ratio %d%% is below minimum %d%%" % (ratio, minimum)
     return Issue(CODE_COMMENTS, severity, line, message)
+
+
+def rule_line_length(length, limit, line):
+    """Raise an issue when a function's longest line is too long - US24.
+
+    The sixth rule, and **the first in two stories to add nothing to the
+    shape**. US23 `rule_comment_ratio` had to mirror its measurement because it
+    compares against a floor; this one is a ceiling rule like the first four,
+    so the contract US22 wrote into this module applies unchanged.
+
+    **It measures the longest line in a function, not every long line**, and
+    reports one issue against the line the function starts at. A function with
+    forty over-long lines and one with a single over-long line therefore
+    produce the same finding.
+
+    That is a deliberate narrowing. The alternative is a `FunctionRecord`
+    carrying a list of offending line numbers, which makes every function
+    downstream take a list where it currently takes an integer - and the
+    project's design principle, from `core/scanner.py`'s own docstring onward,
+    is that everything after the scanner works on integers. Keeping that is
+    worth more than the precision.
+
+    Worth knowing when reading a report: `LINE001` means *the longest line is
+    too long*, not *a line is too long*. The two differ as soon as a reader
+    goes looking for the offending line.
+
+    **A zero-length line is a blank line, and a blank line is never too long**,
+    so this returns None - as `rule_length` does for a zero-line function.
+    Neither rule reports the absence of the thing it exists to measure too much
+    of, which is the division of labour US15 and US21 settled between rules and
+    ratings.
+    """
+    if length < 0:                         # a line length is never negative
+        raise ValueError("length must not be negative, got %r" % (length,))
+    if limit < 1:                          # the contract classify_severity sets
+        raise ValueError("limit must be at least 1, got %r" % (limit,))
+    if length <= limit:                    # within budget: no finding
+        return None
+    severity = classify_severity(length, limit)
+    message = "longest line %d characters exceeds limit %d" % (length, limit)
+    return Issue(CODE_LINE_LENGTH, severity, line, message)

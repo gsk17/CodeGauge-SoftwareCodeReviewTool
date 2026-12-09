@@ -250,6 +250,55 @@ def test_an_async_definition_is_scanned_like_any_other(tmp_path):
     assert records[0].param_count == 2
 
 
+def test_a_blank_line_inside_a_body_belongs_to_the_function(tmp_path):
+    # A blank line does not end a body - only a line at or below the def's own
+    # indentation does. So this is one function with a gap in it, not two.
+    # Added at commit 2: the first draft of this file tested trailing blanks,
+    # which are trimmed before measuring, and never a blank in the middle.
+    source = "\n".join([
+        "def one():",
+        "    a = 1",
+        "",
+        "    b = 2",
+        "def two():",
+        "    c = 3",
+    ]) + "\n"
+    records, _, _, blanks = scan_file(_write(tmp_path, source))
+    assert [r.name for r in records] == ["one", "two"]
+    assert records[0].loc == 2              # the blank is not a line of code
+    assert records[0].blank_lines == 1      # and it belongs to this body
+    assert blanks == 1
+
+
+def test_a_comprehension_counts_as_a_decision_point(tmp_path):
+    # A comprehension adds an outgoing edge, so decision_points must see it.
+    plain = _write(tmp_path, "\n".join([
+        "def one(items):",
+        "    total = 0",
+        "    return total",
+    ]) + "\n", "plain.py")
+    comprehension = _write(tmp_path, "\n".join([
+        "def one(items):",
+        "    total = [x for x in items]",
+        "    return total",
+    ]) + "\n", "comp.py")
+    first, _, _, _ = scan_file(plain)
+    second, _, _, _ = scan_file(comprehension)
+    assert second[0].decision_points == first[0].decision_points + 1
+
+
+def test_a_for_statement_is_not_double_counted_as_a_comprehension(tmp_path):
+    # A `for` statement starts its line and is counted as a keyword; only a
+    # `for` inside brackets is a comprehension. The two must not both fire.
+    source = "\n".join([
+        "def one(items):",
+        "    for item in items:",
+        "        pass",
+    ]) + "\n"
+    records, _, _, _ = scan_file(_write(tmp_path, source))
+    assert records[0].decision_points == 1
+
+
 def test_the_longest_line_is_measured_in_characters(tmp_path):
     source = "def one():\n    return 1\n    # " + ("x" * 60) + "\n"
     records, _, _, _ = scan_file(_write(tmp_path, source))

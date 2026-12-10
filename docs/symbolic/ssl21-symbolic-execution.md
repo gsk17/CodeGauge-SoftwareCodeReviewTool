@@ -1113,3 +1113,177 @@ lambda default is a data fault invisible to it.
 | Configuration faults invisible to path exploration | **1** — an unsatisfiable minimum |
 | Branch outcomes | 12 of 12 reachable, b1's operands included |
 | Statement coverage of `rule_comment_ratio` | 100% |
+
+---
+
+## US24 — `core.rules.rule_line_length(length, limit, line)`
+
+Written 10 December 2026, Sprint 3 day 3. Owner: Saaket (ssl21), 5 points.
+
+The sixth rule, and **the first since US21 whose inlined analysis transfers
+unchanged from an earlier story's.**
+
+### 1. The function, with branches labelled
+
+```python
+def rule_line_length(length, limit, line):
+    if length < 0:              # b1
+        raise ValueError(...)
+    if limit < 1:               # b2
+        raise ValueError(...)
+    if length <= limit:         # b3
+        return None
+    severity = classify_severity(length, limit)    # inlined
+    return Issue(CODE_LINE_LENGTH, severity, line,
+                 "longest line %d characters exceeds limit %d" % (length, limit))
+```
+
+`classify_severity` inlined: **c1** `actual < 0`, **c2** `limit < 1`,
+**c3** `actual <= limit`, **c4** `actual <= limit + limit // 2`,
+**c5** `actual < 2 * limit`, else CRITICAL.
+
+### 2. Symbolic inputs and the tree
+
+**V** for `length`, **L** for `limit`; `line` appears in no path condition.
+
+| Path | Path condition | Witness | Returns |
+|---|---|---|---|
+| P1 | `V < 0` | `(-1, 100)` | ValueError, `length` |
+| P2 | `V >= 0, L < 1` | `(120, 0)` | ValueError, `limit` |
+| P3 | `V >= 0, L >= 1, V <= L` | `(100, 100)` | `None` |
+| P4 | `V > L, V <= L + L//2` | `(101, 100)` | MINOR |
+| P5 | `V > L + L//2, V < 2L` | `(180, 100)` | MAJOR |
+| P6 | `V >= 2L` | `(200, 100)` | CRITICAL |
+| — | `V > L` and `V < 0` | none | **INFEASIBLE** (c1) |
+| — | `V > L` and `L < 1` | none | **INFEASIBLE** (c2) |
+| — | `V > L` and `V <= L` | none | **INFEASIBLE** (c3) |
+
+Nine leaves, **six feasible.**
+
+### 3. Finding 1 — the first clean inheritance in three stories
+
+US22 wrote the rule shape down as a contract so later rules would have
+something to conform to. Three rules have been written since:
+
+| Story | Conclusion inherited | Proof inherited |
+|---|---|---|
+| US21 `rule_length` | yes | yes |
+| US23 `rule_comment_ratio` | yes | **no** — the mirror means `A = M + S`, so all three leaves needed fresh arguments |
+| US24 `rule_line_length` | yes | **yes** |
+
+That matters more than it sounds. **A contract whose proofs transfer saves
+work; one whose conclusions transfer but whose proofs do not is a shape that
+merely looks reused.** US23 is the second kind, which is why its docstring
+weakened the claim to "five rules, one of which transforms its measurement
+first".
+
+With US24 the count is **six rules, five of which are the shape exactly.**
+
+### 4. Finding 2 — the feasibility table is identical for the third time
+
+c4 needs an integer V with `L < V <= L + L//2`, so `L//2 >= 1`: **infeasible at
+`L = 1`.** c5 needs `L + L//2 < V < 2L`, so `L − L//2 >= 2`: **infeasible for
+`L` in {1, 2}.**
+
+| limit | feasible severities | feasible paths |
+|---|---|---|
+| 1 | CRITICAL only | 4 |
+| 2 | MINOR, CRITICAL | 5 |
+| 3+ | all three | 6 |
+
+The same table US21 produced and US23 inherited through the mirror. **Three
+stories, one table** — and it is a property of `classify_severity`'s boundaries
+rather than of any caller.
+
+That is the conclusion worth drawing: it should be stated once in
+`core/severity.py`'s write-up and referenced, not rediscovered by each rule.
+`line_length_limit` defaults to 100, so the degenerate rows are unreachable
+through a default configuration; they remain reachable through the threshold
+menu, and `Thresholds.validate`'s floor of 2 rules out only the first.
+
+### 5. Finding 3 — the message gained a word, and the guarantee survived
+
+```
+"longest line %d characters exceeds limit %d"
+```
+
+Every other rule's message is two integers and fixed words. This one adds
+"characters", which changes nothing about the property US33's format depends
+on: still a function of V and L alone, still no caller field, still no
+delimiter possible.
+
+Checked rather than assumed — the guarantee `parse_record_line` relies on lives
+in the **producers**, and a sixth producer is a sixth chance to break it. The
+thing that would break it is interpolating a *name*, and **US25
+`rule_duplication` remains the candidate** — now deferred out of Sprint 3, so
+the note carries forward rather than being discharged.
+
+### 6. Finding 4 — what the rule measures is not what its code says
+
+`length` is `FunctionRecord.longest_line`, so an issue means *the longest line
+in this function is too long*, reported against the line the function starts
+at. **The symbolic analysis cannot see that** — to this function `length` is an
+integer like any other — and it is recorded here because `core/rules.py` is the
+only place a reader would meet the question.
+
+A function with forty over-long lines and one with a single over-long line
+produce **identical findings**. The alternative is a record carrying a list,
+which breaks the project's integers-after-the-scanner principle. A limitation
+of the measurement rather than of the rule.
+
+### 7. Concolic walk
+
+Seeded with `(137, 100)` — an ordinary over-long line against the default
+limit.
+
+| It. | Input | Path | Negated | Next |
+|---|---|---|---|---|
+| 1 | `(137, 100, 7)` | P4 | `V <= L + L//2` | `(180, 100, 7)` |
+| 2 | `(180, 100, 7)` | P5 | `V < 2L` | `(200, 100, 7)` |
+| 3 | `(200, 100, 7)` | P6 | `V > L` | `(100, 100, 7)` |
+| 4 | `(100, 100, 7)` | P3 | `L >= 1` | `(100, 0, 7)` |
+| 5 | `(100, 0, 7)` | P2 | `V >= 0` | `(-1, 100, 7)` |
+| 6 | `(-1, 100, 7)` | P1 | none | — |
+
+Six iterations, six feasible paths, **no backtracking.**
+
+**The walk is the same walk, and that is the finding.** US21's had this shape
+exactly: six steps down a chain, the same three leaves proved unreachable by
+exhausting the negations, the same seed-dependence. Re-running it on a
+differently named measurement produced nothing new.
+
+**That is a result, not a waste.** The point of writing the shape down as a
+contract was that later rules would cost less, and the cheapest possible
+outcome of a concolic walk is "identical to the one before". The hours agree —
+the rule cluster forecast 4.5 hours for this story, on the sprint backlog to be
+checked at the retrospective.
+
+The contrast is US23, where the same technique on the same shape found an
+inverted band structure and an unsatisfiable configuration, **because the
+mirror changed what the path conditions said.** The shape is reusable; what
+reuse buys depends on whether the measurement reaches the callee untouched.
+
+**The seed-dependence, for the third time.** Iterations 1–3 explore P4, P5 and
+P6 only because the seed carried `L = 100`. A walk seeded with `(2, 1, 7)`
+finds P4 and P5 infeasible, reaches four paths, terminates, and reports
+complete coverage of a four-path program.
+
+US21 found this, US23 inherited it, and it recurs here unchanged. **Three
+stories with the same seed-dependence is no longer a finding about a story — it
+is a property of `classify_severity`**, and it belongs in that function's
+write-up. Noted here as the last of the three; US25 would have been the fourth
+had it stayed in scope.
+
+### 8. Coverage
+
+| Measure | Value |
+|---|---|
+| Leaves in the inlined tree | 9 |
+| Feasible paths | 6, all tested |
+| Infeasible paths found | **3** — c1, c2, c3 |
+| Proofs inherited unchanged | **3 of 3** — the first clean inheritance |
+| Feasible path count at `L = 1 / 2 / 3+` | **4 / 5 / 6** — identical to US21 and US23 |
+| Concolic backtracking steps | **0** |
+| Arguments appearing in no path condition | **1** — `line` |
+| Message producers now checked delimiter-free | **6 of 6** |
+| Statement coverage of `rule_line_length` | 100% |

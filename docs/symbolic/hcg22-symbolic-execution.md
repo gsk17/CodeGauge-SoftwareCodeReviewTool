@@ -1240,3 +1240,189 @@ Sprint 2 produced about the techniques themselves.
 | Negations with no boundary in the model space | **1** — iteration 4 |
 | Branch outcomes | 12 of 12 |
 | Statement coverage of `parse_record_line` and `_is_count` | 100% |
+
+---
+
+## US36a — `core.storage.save_review(report, path)`
+
+Written 10 December 2026, Sprint 3 day 3. Owner: Harshita (hcg22), 5 points.
+
+**The first function in the project to write a file**, and the first whose path
+condition includes something the signature does not mention.
+
+### 1. The function, with branches labelled
+
+```python
+def save_review(report, path):
+    lines = serialise_report(report)            # b1, inlined: report is None
+    with open(path, "a", encoding="utf-8") as handle:   # b3: open may raise
+        for line in lines:                      # b2: the write loop
+            handle.write(line + "\n")
+    return len(lines)
+```
+
+Its own body contains **no `if` at all.** The decisions are one inlined
+validation, one loop, and one call that either returns a handle or raises.
+
+### 2. Symbolic inputs and the tree
+
+A symbolic reference **R** for the report, a symbolic string for the path, the
+derived sizes **n** and **m** — and **the state of the filesystem.**
+
+| Path | Path condition | Returns |
+|---|---|---|
+| P1 | `R is None` | ValueError |
+| P2 | `R` valid, path not openable for append | OSError |
+| P3 | `R` valid, openable, `n=0, m=0` | 1 |
+| P4 | `R` valid, openable, `1 <= n+m <= 2` | 2 or 3 |
+| P5 | `R` valid, openable, `n+m >= 3` | `1 + n + m` |
+
+Five paths at `k = 2` on the write loop, which is bounded by `1 + n + m` and
+therefore never zero.
+
+### 3. Finding 1 — the first function whose path condition includes the world
+
+Every function analysed before this one is a pure function of its arguments.
+Two calls with the same arguments took the same path and returned the same
+value, and that is what made the path conditions complete.
+
+`save_review` breaks it twice over. **P2 depends on whether a directory exists
+and is writable**, which no argument carries; and the *same call* with the
+*same arguments* produces a different file depending on whether that file
+already existed — the first append creates, the second extends.
+
+So the function is **deterministic in its return value and not in its effect.**
+`len(lines)` is a pure function of R; the file is not. That split is what makes
+this story different from the twenty-six before it, and it is why its random
+suite checks the file rather than the return.
+
+### 4. Finding 2 — the loop has no zero-iteration path, by a decision made in US33
+
+`serialise_report` returns at least the REPORT line for any report it accepts,
+so `lines` is never empty and the loop always runs. **There is no "wrote
+nothing" path to test.**
+
+That is US33's "never an empty list" decision reaching two stories forward. Had
+it returned `[]` for an empty report, this function would return 0, and **a
+successful write of an empty review would be indistinguishable from a failure
+that returned 0** — exactly the confusion US33 avoided, now paying off
+somewhere its author could not see.
+
+### 5. Finding 3 — there is no exception handling, and that is the design
+
+`open` can raise `OSError` for a missing directory, a directory given as a
+path, a permission failure or a full disk. None is caught.
+
+Catching would mean returning something — 0, or `None` — and a caller could not
+then distinguish a failed write from a successful one, **because the success
+value is already a count.** The alternatives are an exception or a sentinel,
+and a sentinel colliding with a legitimate return value is worse than an
+exception.
+
+**This is the opposite decision to US34's, taken by the same member a week
+apart**, and the pair is worth reading together:
+
+| | Decision | Why |
+|---|---|---|
+| `parse_record_line` | returns `None` for a corrupt line | one bad line must not destroy a history |
+| `save_review` | **raises** for a failed write | one failed write must not look like a success |
+
+Both protect `load_history`. They protect it from different things.
+
+### 6. Finding 4 — the trailing newline is the whole of the append contract
+
+The loop writes `line + "\n"` for every line including the last, so a file this
+function wrote always ends in a newline, so the next append starts fresh.
+
+Symbolically: let `F` be the file before a call and `W` the lines written. The
+postcondition is `F' = F + concat(w + "\n" for w in W)`, and the line count of
+`F'` is that of `F` plus `|W|` **if and only if `F` is empty or ends in a
+newline.**
+
+The invariant is **self-sustaining** — every write preserves the precondition
+for the next — but **not self-starting**: it holds for an empty file by
+vacuity.
+
+**A file this function did not write can break it.** If a user appends a line
+without a terminator by hand, the next `save_review` joins its REPORT line onto
+that line, and `parse_record_line` rejects the result. One corrupt line — the
+failure mode the format was designed for — so the damage is contained, but
+**contained by US34 rather than prevented here.**
+
+### 7. Finding 5 — `k = 2` on the write loop buys nothing
+
+The loop body is one `write`. No state crosses iterations: no accumulator, no
+comparison with a previous line, no index arithmetic. Iteration *j* is
+independent of *j*, so nothing emerges at `k = 3` — exactly as US33 found for
+its two loops.
+
+**Four loops now analysed in the storage and scanner modules, and the bound was
+necessary in two and conventional in two**, which is the argument for
+justifying it per loop rather than citing it as a project rule.
+
+The interesting multiplicity here is not within one call but **across calls** —
+the accumulation identity — and that is a property no unrolling bound reaches.
+
+### 8. Concolic walk
+
+Seeded with a report of one function and one issue, to a path that does not yet
+exist: the first call a user's first review would make.
+
+| It. | Input | Path | Negated | Next |
+|---|---|---|---|---|
+| 1 | 1 record, 1 issue, new path | P5 | `n + m >= 1` | an empty report |
+| 2 | empty report, new path | P3 | path is openable | a missing folder |
+| 3 | empty report, bad folder | P2 | report is not None | `None` |
+| 4 | `None`, any path | P1 | none | — |
+
+Four iterations, **four of the five paths.**
+
+**The walk cannot reach P4, and the reason is the finding.** P4 is "one or two
+lines" and P5 is "three or more" — the same branch of the same loop, differing
+only in how many times it runs, and the count is `1 + n + m`, derived from the
+report's collections. Negating a loop condition asks for a different number of
+iterations, which here means a different report *shape*; nothing in the path
+conditions distinguishes two lines from four, so no negation asks.
+
+That is US33's situation from the other side. There the walk reached every
+branch and six of ten paths because the negations traced a line through a grid.
+**Here there is no grid — one loop, one count** — so the walk collapses five
+paths into the two its negations happen to produce. Branch coverage complete by
+walk, path coverage complete by enumeration, which is becoming the standard
+outcome for this module.
+
+**The step where the solver had to change the world, not the input.** Iteration
+2 negates "the path is openable". The constraint is not about the string's
+contents — any string can name a missing folder — but about **whether the
+directory exists.** A walk treating `path` as an ordinary symbolic string would
+conclude the constraint is unsatisfiable, because every string is a valid path.
+**The constraint lives outside the program's variables**, which is the
+practical limit of applying this technique to I/O.
+
+**The negation that produced an ordering, not a branch.** Iteration 3 lands on
+P1, and the useful part is not the leaf — it is that **the file is not
+created**, which no path condition states and no branch expresses.
+`serialise_report` runs before `open`, so validation passes or raises while the
+filesystem is untouched. Reverse the two statements and every
+`save_review(None, path)` leaves a zero-byte `reviews.dat`, and `load_history`
+later reads an empty history where there should be none.
+
+A statement order is not a branch, so **no coverage measure sees it and no
+negation produces it.** It joins US15's SHORT band, reachable only because its
+guard precedes the limit comparison — the project's second instance of
+correctness living in sequence.
+
+### 9. Coverage
+
+| Measure | Value |
+|---|---|
+| Paths in the tree (`k = 2`) | 5 |
+| Paths reached by the walk | **4 of 5** |
+| Branch outcomes | complete by walk |
+| `if` statements in the function's own body | **0** |
+| Inputs not named in the signature | **1** — the filesystem |
+| Zero-iteration loop paths | **0**, by US33's decision |
+| Correctness living in statement order | **1** — validate before open |
+| Is `k = 2` necessary? | **No** — proved; no state crosses iterations |
+| Invariants reaching across calls | **1** — the accumulation identity |
+| Statement coverage of `save_review` | 100% |

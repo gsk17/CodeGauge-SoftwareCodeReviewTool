@@ -1246,3 +1246,234 @@ only from the specification, which is where they live.
 | Defects invisible to path exploration | **2** — lambda default, mismatched bracket |
 | Concolic backtracking steps | **0** |
 | Statement coverage of `count_parameters` | 100% |
+
+---
+
+## US09 — `core.scanner.scan_file(path)`
+
+Written 10 December 2026, Sprint 3 day 3. Owner: Gunjan (gsk17), 8 points.
+
+**The keystone, and the deepest control flow in the project.** Everything built
+in Sprints 1 and 2 consumes integers; nothing until now produced them from a
+file.
+
+### 1. The function, with branches labelled
+
+```python
+def scan_file(path):
+    lines = open(path).read().splitlines()
+    for line in lines:                         # the file-counting loop
+        kind = classify_line(line)
+        if kind == "code":      ...            # b1
+        elif kind == "comment": ...            # b2
+        else:                   ...
+    for start, line in enumerate(lines):       # the header loop
+        if not is_function_header(line):       # b3
+            continue
+        indent = count_leading_spaces(line, 4)
+        body = lines[start + 1:_body_end(lines, start, indent)]
+        while body and classify_line(body[-1]) == "blank":   # b4
+            body.pop()
+        records.append(_measure(line, start + 1, body, indent))
+    return records, code, comments, blanks
+```
+
+`_body_end`: **b5** the line is blank → skip; **b6** indentation ≤ the def's →
+end here; otherwise fall off the end.
+
+`_measure`: **b7** blank, **b8** comment, **b9** `relative > 0`, **b10** the
+first word is a decision keyword.
+
+`_comprehensions`: **b11** the first word is `for`; **b12** an opener exists
+with ` for ` after it.
+
+### 2. Symbolic inputs
+
+A symbolic list of symbolic strings. The branches test **derived state**:
+
+| State | Meaning |
+|---|---|
+| `kind` | a line's three-way classification |
+| `indent` | the `def` line's own indentation |
+| `relative` | a body line's indentation minus `indent` |
+| `code_lines` | the body's stripped code lines, for duplicate counting |
+
+### 3. Finding 1 — the unrolling bound is necessary twice, for different reasons
+
+**The header loop needs `k = 2`** because `_body_end` is what separates one
+function from the next, and a single function never exercises it: with one
+`def` in the file the search falls off the end every time. Two functions is the
+smallest input where b6 can be TRUE.
+
+**The body loop needs `k = 2`** for the duplicate counter.
+`code_lines.count(text) > 1` is false for every line of a one-line body
+whatever that line is, so the whole duplicate mechanism is unreachable at
+`k = 1`.
+
+Both bounds are forced, by different mechanisms — one by a *relationship
+between* iterations of the outer loop, one by a *comparison across* iterations
+of the inner.
+
+**Four loops, four relationships to one convention:**
+
+| Story | Loop | Is `k = 2` necessary? | Why |
+|---|---|---|---|
+| US02 | character walk | yes | a running column count |
+| US08 | bracket walk | yes | depth must reach 2 |
+| US33 | two append loops | **no** | no state crosses iterations |
+| US09 | header + body | **yes, twice** | b6 needs two functions; duplicates need two lines |
+
+That is the project's answer to "why bound at two": the bound is cheap and the
+justification has to be made per loop.
+
+### 4. Finding 2 — two mechanisms, one behaviour, and only one file shows both
+
+`_body_end` skips blanks rather than ending on them (b5). `scan_file` trims
+trailing blanks afterwards (b4). Together: **a blank line belongs to the
+function above it if and only if a code line follows it within the same body.**
+
+Neither alone gives that. With only the skip, trailing blanks land in the last
+function's `blank_lines`; with only the trim, a gap mid-body ends the function
+early and the rest is lost.
+
+**A file with a gap in the middle *and* a gap at the end is the only input that
+distinguishes an implementation with both from one with either.** A suite
+testing the two cases in separate files passes against an implementation
+missing one.
+
+### 5. Finding 3 — `relative > 0` has no FALSE outcome and cannot be given one
+
+```python
+relative = count_leading_spaces(line, 4) - indent
+if relative > 0:
+    max_depth = max(max_depth, depth_from_indent(relative, 4))
+```
+
+**The guard is dead.** Every line reaching it is a non-blank, non-comment body
+line, and `_body_end` returned at the first non-blank line whose indentation
+was at or below `indent`. So every surviving body line is strictly deeper, and
+`relative >= 1` always.
+
+Provable, not observed — and **invisible in a statement coverage report**,
+which marks the guarded line as reached and says nothing about the branch that
+never happens.
+
+**It is kept rather than removed.** `depth_from_indent` raises on a negative
+width, and the guard makes "this cannot be negative" a local statement rather
+than a fact a reader reconstructs from `_body_end` thirty lines away. The
+second deliberate redundancy in the project after US08's `closed` flag, and
+both in this member's module.
+
+### 6. Finding 4 — the duplicate counter satisfies US17's precondition by construction
+
+`duplicate_block_score` raises when `duplicate_lines > total_lines`, and US17
+called that input impossible. Here is why:
+
+`duplicates` counts entries of `code_lines` appearing more than once, so
+`duplicates <= len(code_lines)`, and `len(code_lines) == loc` because both are
+incremented on the same branch. **So `duplicate_lines <= loc` on every record
+this function produces.**
+
+US17's guard can therefore never fire on real data, and is still right to have:
+it checks *callers*, and `scan_file` is one caller of however many the project
+ends up with.
+
+Each occurrence counts, not each repeated value — two identical lines give 2,
+not 1. Both lines are duplicates of something, which is what the percentage
+expresses.
+
+### 7. Finding 5 — the duplicate counter is quadratic
+
+`code_lines.count(text)` is a linear scan run once per line, so the counter is
+O(n²) in a function's code lines: 2500 comparisons for the 50-line functions
+`function_loc_limit` contemplates, 160,000 for a 400-line one.
+
+Acceptable, and stated rather than discovered. A reviewer running the tool on a
+file of enormous functions is running it on exactly the code it exists to
+complain about, and the complaint arrives either way. **If it ever matters the
+fix is a dictionary of counts** — one line, not written because the project's
+style is that the obvious implementation stands until a measurement says
+otherwise.
+
+### 8. Finding 6 — the longest line includes the signature
+
+```python
+longest = max([len(header)] + [len(line) for line in body])
+```
+
+A function whose `def` line is 200 characters and whose body is short is still
+reported by `rule_line_length`. That is the intended reading of "the longest
+line in a function", and worth pinning because a signature is the line most
+likely to be long and the one a reader would forget to include.
+
+### 9. Finding 7 — two limitations become reachable, and neither is new
+
+`is_function_header` does not track string state, so a definition-shaped line
+inside a triple-quoted block is read as a header. `count_parameters` raises on
+an unbalanced parameter list, so a signature split across lines **stops the
+scan**.
+
+Both were documented when nothing read files. **The second is the sharper
+one**: not a wrong measurement but a refusal to measure, propagating to the
+user as an exception from `review_file`. The mitigation for cycle 3's sample
+files is to avoid multi-line signatures — and to say so.
+
+### 10. Concolic walk
+
+Seeded with a small module: two functions, a header comment, a blank between
+them, one `if`.
+
+| It. | Negated | Next |
+|---|---|---|
+| 1 | b10, decision keyword | a body with no keyword |
+| 2 | b6, body ends here | one function only |
+| 3 | b3, is a header | a file with no defs |
+| 4 | b5, line is blank | a body with a gap |
+| 5 | b4, trailing blank | a body ending blank |
+| 6 | b12, comprehension | a comprehension |
+| 7 | b11, `for` statement | a for loop |
+
+Seven negations, eight inputs. **Every one is satisfied by constructing a file,
+and none of the constraints is about a line's contents.**
+
+**What the solver is actually asked for.** US33's chose collection sizes;
+US34's chose field counts and character classes. Here the constraints are
+**relationships between lines** — "a later non-blank line whose indentation is
+at or below this def's", "a blank before any such line". None is a property of
+a line; each is a property of a *pair* and their order, so the solver cannot
+answer by editing a character.
+
+That makes the walk read like constructing fixtures, which is what it is. **The
+honest observation is that concolic exploration over a structured input
+degenerates into input generation**, and the discipline it adds over hand-written
+fixtures is only that each one is derived from a named branch.
+
+**The negation that comes back unsatisfiable.** Selecting b9 for FALSE hands
+the solver "not blank, not a comment, in the body, and indentation at or below
+the def's". The last two conjuncts contradict: `_body_end` returned at the
+first such line. **UNSAT.**
+
+Second refused negation in the project after US13's — and a stronger result,
+because US13's contradiction was arithmetic while this one is about a loop that
+has already run. **The infeasibility is a consequence of the order of two
+loops**, which no amount of staring at `_measure` alone would reveal.
+
+**The seed decided the walk's length.** Iteration 2 needs two functions. A walk
+seeded with a single-function file never evaluates b6 TRUE, terminates, and
+reports every branch it found covered — having never found that one. Three
+stories now have a seed-dependent walk, and in all three the missing coverage
+looks like completeness.
+
+### 11. Coverage
+
+| Measure | Value |
+|---|---|
+| Decisions | **12** — the most in the project |
+| Loops | 3, bounded at `k = 2` |
+| Is `k = 2` necessary? | **Yes, for two loops, for different reasons** |
+| Dead branches found | **1** — b9's FALSE outcome, provably unreachable |
+| Refused negations | **1** — b9, UNSAT from loop ordering |
+| Preconditions satisfied by construction | **1** — US17's `duplicates <= loc` |
+| Limitations becoming reachable | **2** — both inherited, neither new |
+| Concolic backtracking steps | **0** |
+| Statement coverage of `core/scanner.py` | 100% |

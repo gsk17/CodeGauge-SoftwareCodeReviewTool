@@ -77,6 +77,14 @@ RATING_OK = "OK"
 RATING_MANY = "MANY"
 RATING_EXCESSIVE = "EXCESSIVE"
 
+#: function length ratings, best to worst. LENGTH_OK shares its value with
+#: RATING_OK deliberately: two scales, one word for "fine". They live in
+#: different FunctionRecord fields, so nothing in the data is ambiguous.
+LENGTH_SHORT = "SHORT"
+LENGTH_OK = "OK"
+LENGTH_LONG = "LONG"
+LENGTH_VERY_LONG = "VERY_LONG"
+
 
 def parameter_count_rating(param_count, limit):
     """Rate a function signature by how many parameters it takes - US14.
@@ -204,3 +212,50 @@ def duplicate_block_score(duplicate_lines, total_lines):
     if total_lines == 0:                   # an empty function duplicates nothing
         return 0
     return duplicate_lines * 100 // total_lines   # floored, never rounded up
+
+
+def function_length_rating(loc, limit):
+    """Describe a function's length in words - US15.
+
+    The fourth rating in this module, and the first with four bands. It uses
+    `parameter_count_rating`'s two boundaries unchanged - `limit` and
+    `2 * limit` - and adds **SHORT** below them.
+
+    **SHORT is `loc == 0` and nothing else.** A function with no body lines is
+    a `def` the scanner found with nothing under it: a stub, or a signature
+    whose body was never written. A one-line function is not a problem - a
+    getter, a delegation or a bare `return` are all legitimately one line - so
+    a band that caught them would fire on good code.
+
+    That makes SHORT a **singleton partition**, one input out of an infinite
+    domain, and the third in the project after `comment_ratio_percent`'s
+    empty-file guard and `duplicate_block_score`'s. Those two are
+    division-by-zero guards, forced by the arithmetic; this one exists because
+    the specification says so, which makes it the first singleton here that is
+    a description rather than a defence.
+
+    **It is also the case `rule_length` deliberately cannot report.** US21
+    returns `None` for a zero-line function, because a rule firing on both too
+    much code and no code produces the message "function is 0 lines, exceeds
+    limit 50", which is nonsense. US21's docstring names this story as where
+    that case belongs. The rule reports one thing; the rating describes the
+    whole spectrum, including the end the rule has to stay silent about.
+
+    **No limit makes a band unreachable.** OK holds exactly `limit` values and
+    LONG exactly `limit`, so both are non-empty for every valid limit, and
+    SHORT and VERY_LONG are non-empty always. That is unlike
+    `classify_severity`, where a small limit empties MINOR and MAJOR - the
+    difference is that these boundaries are `limit` and `2 * limit`, both exact
+    multiples, where the severity bands use `limit + limit // 2` and truncate.
+    """
+    if loc < 0:                            # a line count is never negative
+        raise ValueError("loc must not be negative, got %r" % (loc,))
+    if limit < 1:                          # as every limit in the project
+        raise ValueError("limit must be at least 1, got %r" % (limit,))
+    if loc == 0:                           # a def with nothing under it
+        return LENGTH_SHORT
+    if loc <= limit:                       # within budget
+        return LENGTH_OK
+    if loc <= 2 * limit:                   # over, but not by much
+        return LENGTH_LONG
+    return LENGTH_VERY_LONG                # implicit else: beyond twice

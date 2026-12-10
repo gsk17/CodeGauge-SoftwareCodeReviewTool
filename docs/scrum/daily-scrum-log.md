@@ -2050,3 +2050,193 @@ pretend it is fixed.
   It catches the bug a single-write test structurally cannot see: joining lines
   without a trailing newline works perfectly the first time and silently joins
   two records on the second write
+
+---
+
+## 2026-12-09 (Sprint 3, day 2)
+
+### Four implementations written. No story closed, so the burndown does not move.
+
+All four cycle-1 functions implemented against day 1's tests: **`scan_file`,
+`function_length_rating`, `rule_line_length` and `save_review`.** Each module
+reached 100% from its own story's tests alone — `core/scanner.py` 149
+statements, `core/complexity.py` 73, `core/rules.py` 69, `core/storage.py` 44.
+
+Nothing merged, so the 0/100 rule pays nothing and 55 points remain against an
+ideal of 44.0.
+
+### `scan_file` found a gap in its own tests
+
+The first coverage run came back at **98%** — three uncovered lines in
+`core/scanner.py`. Not a defect in the implementation: nothing in day 1's
+eight files had **a blank line inside a function body** or **a comprehension**.
+
+Both are ordinary Python and both are specification-level partitions, so they
+belong in the black-box suite rather than the white-box one. Three tests were
+added at commit 2 and the module went back to 100%:
+
+- a blank line inside a body, which must not end the function
+- a comprehension, which must count as a decision point
+- a `for` statement, which must **not** also count as a comprehension
+
+The third is the one the implementation had to get right. `_comprehensions`
+checks the first word of the line, so `for item in items:` is a keyword and
+`[x for x in items]` is a comprehension, and neither is counted twice.
+
+**Same shape as US34's truncation correction on 3 December**: the
+implementation revealed a partition the tests had missed, the tests were
+corrected rather than the coverage excused, and the change is visible in the
+diff. Twice in two sprints, both caught by a coverage figure rather than by a
+failing test.
+
+### Stand-up
+
+**Gunjan**
+- Since yesterday: US09 implemented, `core/scanner.py` at 100% from 173 tests.
+  Three partitions added that day 1 missed
+- Tomorrow: US09 white-box cases; merge
+- Impediments: none
+
+**Kasam**
+- Since yesterday: US15 implemented, `core/complexity.py` at 100%. SHORT is
+  `loc == 0` and the guard precedes the limit comparison, which is what keeps
+  the band reachable at all
+- Tomorrow: US15 white-box cases; merge
+- Impediments: none
+
+**Saaket**
+- Since yesterday: US24 implemented, `core/rules.py` at 100%. The sixth rule
+  and the first in two stories to add nothing to the shape
+- Tomorrow: US24 white-box cases; merge
+- Impediments: none
+
+**Harshita**
+- Since yesterday: US36a implemented, `core/storage.py` at 100%. Appends,
+  never overwrites, validates before opening, and writes a trailing newline on
+  every line including the last
+- Tomorrow: US36a white-box cases; merge
+- Impediments: none
+
+---
+
+## 2026-12-10 (Sprint 3, day 3)
+
+### Cycle 1 closed. 26 points, and the burndown goes below the line for the first time.
+
+Four stories merged in rotation, closing US09, US15, US24 and US36a. **29
+points remain against an ideal of 38.5 — 9.5 ahead**, which is the first time
+in three sprints the actual line has been *below* the ideal at a cycle close
+rather than level with it.
+
+That is a consequence of how this sprint was cut rather than of pace. Cycle 1
+carries 26 of 55 points because the dependency order forced the two heaviest
+firsts — `scan_file` and the storage work — into the opening cycle. Cycles 2
+and 3 carry 24 and 5, so the line will flatten and the margin will narrow.
+
+| Member | Story | Points | Module |
+|---|---|---|---|
+| Gunjan | US09 `scan_file` | 8 | `core/scanner.py` |
+| Kasam | US15 `function_length_rating` | 8 | `core/complexity.py` |
+| Saaket | US24 `rule_line_length` | 5 | `core/rules.py` |
+| Harshita | US36a `save_review` | 5 | `core/storage.py` |
+
+Commit 3 added twelve white-box files and a section in each member's
+`docs/symbolic/` write-up, which now carry seven stories each. **The suite went
+from 1305 to 1591**, and `core/` and `model/` stay at 100% across 515
+statements.
+
+### The project can read a file for the first time
+
+`scan_file` is the first function in three sprints to open one. Everything
+before it consumed integers that nobody produced; from today the pipeline has a
+source.
+
+It is also where **two limitations stopped being theoretical.**
+`is_function_header` does not track string state, so a definition-shaped line
+inside a triple-quoted block is read as a header — and the white-box suite pins
+that a docstring containing `def fake(a, b):` yields a record named `fake` with
+two parameters. `count_parameters` raises on an unbalanced parameter list, so a
+signature split across lines **stops the scan** rather than being skipped.
+
+The second is the sharper one: not a wrong measurement but a refusal to
+measure, propagating to the user as an exception. **The mitigation for cycle
+3's sample files is to avoid multi-line signatures, and to say so in the
+README** rather than to pretend it is fixed.
+
+### A dead branch, proved two ways
+
+`_measure` guards its depth calculation with `if relative > 0`. **That guard
+has no FALSE outcome and cannot be given one**: every line reaching it is a
+non-blank, non-comment body line, and `_body_end` returned at the first
+non-blank line whose indentation was at or below the function's. So every
+surviving body line is strictly deeper.
+
+The symbolic analysis derived it; the concolic walk refused the negation as
+UNSAT. **Second refused negation in the project after US13's**, and a stronger
+one — US13's contradiction was arithmetic, this one is a consequence of the
+*order of two loops*, which no amount of reading `_measure` alone would reveal.
+
+It is **invisible in a coverage report**, which marks the guarded line as
+reached and says nothing about the branch that never happens. The guard is kept
+anyway: `depth_from_indent` raises on a negative width, and the guard makes
+"this cannot be negative" a local statement rather than a fact a reader
+reconstructs from thirty lines away.
+
+### The unrolling bound, now justified four times and differently each time
+
+| Story | Loop | `k = 2` necessary? | Why |
+|---|---|---|---|
+| US02 | character walk | yes | a running column count |
+| US08 | bracket walk | yes | depth must reach 2 |
+| US33 | two append loops | **no** | no state crosses iterations |
+| US09 | header + body | **yes, twice** | b6 needs two functions; duplicates need two lines |
+| US36a | write loop | **no** | one `write`, no state |
+
+**Five loops, and the bound earns its keep in three.** That is the project's
+answer to "why bound at two": the bound is cheap, and the justification has to
+be made per loop rather than cited as a rule.
+
+### Two decisions that live in statement order, not in a branch
+
+**US15's SHORT band is reachable only because its guard precedes the limit
+comparison.** `V == 0` implies `V <= L` for every valid limit, so the two
+conditions overlap on exactly one input and the order decides which leaf claims
+it. Reversed, `LENGTH_SHORT` becomes a public constant no input can produce.
+
+**US36a leaves no file behind when it rejects a report**, because
+`serialise_report` runs before `open`. Reversed, every `save_review(None, path)`
+creates a zero-byte `reviews.dat`, and `load_history` later reads an empty
+history where there should be none.
+
+Neither is a branch, so **no coverage measure sees either** and no concolic
+negation produces them. Both are pinned by a test that asserts the consequence.
+
+### Stand-up
+
+**Gunjan**
+- Since yesterday: US09 merged. **80 tests for the story**, `core/scanner.py`
+  at 100% across 149 statements. Reviewed and merged Harshita's US36a
+- Today: cycle 2 opens tomorrow with US37 `review_file`
+- Impediments: none. US09 was the last blocker on everything in cycles 2 and 3
+
+**Kasam**
+- Since yesterday: US15 merged. **70 tests**, `core/complexity.py` at 100%
+- Today: cycle 2 opens tomorrow with US18 `complexity_rating`
+- Impediments: none
+
+**Saaket**
+- Since yesterday: US24 merged. **73 tests**, `core/rules.py` at 100%. The walk
+  was identical to US21's, which is the cheapest outcome a concolic walk can
+  have and the point of writing the shape down as a contract at US22
+- Today: cycle 2 opens tomorrow with US38 `format_report`
+- Impediments: none. **The seed-dependence found at US21 has now recurred
+  three times and is a property of `classify_severity`, not of any rule** — it
+  should be stated once in that function's write-up during hardening
+
+**Harshita**
+- Since yesterday: US36a merged. **63 tests**, `core/storage.py` at 100%
+- Today: cycle 2 opens tomorrow with US36b `load_history`
+- Impediments: none. US36a raises on a failed write where US34 returns `None`
+  for a corrupt line — opposite decisions a week apart, both protecting
+  `load_history`, from different things. US36b is where both contracts are
+  consumed

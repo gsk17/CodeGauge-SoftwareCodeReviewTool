@@ -81,8 +81,8 @@ was never run against it.
 |---|---|---|---|---|---|
 | 0 | Mon 7 Dec | 55.0 | 55 | — | sprint planning; scope re-cut from 77 to 55 |
 | 1 | Tue 8 Dec | 49.5 | 55 | 0 | cycle 1 opens — US09, US15, US24, US36a started; nothing merged, so the 0/100 rule pays nothing |
-| 2 | Wed 9 Dec | 44.0 | _ | _ | |
-| 3 | Thu 10 Dec | 38.5 | _ | _ | |
+| 2 | Wed 9 Dec | 44.0 | 55 | 0 | all four cycle-1 implementations written, each module at 100% from its own story's tests; nothing merged, so the 0/100 rule pays nothing |
+| 3 | Thu 10 Dec | 38.5 | **29** | 26 | US09, US15, US24, US36a merged. **9.5 points ahead of the line** - the first cycle close in three sprints to land below the ideal rather than level with it, because the dependency order front-loaded 26 of 55 points into cycle 1 |
 | 4 | Fri 11 Dec | 33.0 | _ | _ | |
 | 5 | Mon 14 Dec | 27.5 | _ | _ | |
 | 6 | Tue 15 Dec | 22.0 | _ | _ | |

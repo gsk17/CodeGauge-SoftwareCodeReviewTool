@@ -1174,3 +1174,192 @@ see**, the same conclusion US03 and US04 reached.
 | Distinct outputs for a function of T lines | `min(T + 1, 101)` |
 | Branch outcomes | 8 of 8 |
 | Statement coverage of `duplicate_block_score` | 100% |
+
+---
+
+## US15 — `core.complexity.function_length_rating(loc, limit)`
+
+Written 10 December 2026, Sprint 3 day 3. Owner: Kasam (khm12), 8 points.
+
+The fourth rating in this module, the first with four bands, and the project's
+**third singleton partition — and the first that is a description rather than a
+defence.**
+
+### 1. The function, with branches labelled
+
+```python
+def function_length_rating(loc, limit):
+    if loc < 0:                 # b1
+        raise ValueError(...)
+    if limit < 1:               # b2
+        raise ValueError(...)
+    if loc == 0:                # b3
+        return LENGTH_SHORT
+    if loc <= limit:            # b4
+        return LENGTH_OK
+    if loc <= 2 * limit:        # b5
+        return LENGTH_LONG
+    return LENGTH_VERY_LONG
+```
+
+### 2. Symbolic inputs and the tree
+
+Two symbolic integers, **V** for `loc` and **L** for `limit`. Five decisions,
+a chain, six leaves.
+
+| Path | Path condition | Witness | Returns |
+|---|---|---|---|
+| P1 | `V < 0` | `(-1, 50)` | ValueError, `loc` |
+| P2 | `V >= 0, L < 1` | `(10, 0)` | ValueError, `limit` |
+| P3 | `V >= 0, L >= 1, V == 0` | `(0, 50)` | SHORT |
+| P4 | `V > 0, L >= 1, V <= L` | `(50, 50)` | OK |
+| P5 | `V > L, V <= 2L` | `(100, 50)` | LONG |
+| P6 | `V > 2L` | `(101, 50)` | VERY_LONG |
+
+No infeasible combinations.
+
+### 3. Finding 1 — P3's path condition has exactly one solution
+
+```
+V >= 0  and  L >= 1  and  V == 0
+```
+
+The equality pins V and leaves L free. **Reachable by one value of the
+measurement out of an infinite domain, for every valid limit.**
+
+Third singleton in the project, and the first of a different kind:
+
+| Story | Singleton | Why it is singular |
+|---|---|---|
+| US04 `comment_ratio_percent` | `(0, 0)` | two non-negative integers summing to zero |
+| US17 `duplicate_block_score` | `(0, 0)` | two non-negative integers ordered and summing to zero |
+| **US15** | **`V == 0`** | **the specification chose it** |
+
+The first two are division-by-zero guards — the arithmetic forces them and the
+partition happens to be a single point. **This one is a decision.** A band for
+"suspiciously short" could have been `V <= 2` or `V < limit // 10`; it is
+`V == 0` because a one-line function is a getter or a delegation, and a band
+catching those would fire on good code.
+
+So it is the only singleton in the project that could have been written
+differently without being wrong.
+
+### 4. Finding 2 — the guard order is what keeps SHORT reachable
+
+b3 tests `V == 0`; b4 tests `V <= L`. Since `L >= 1` on every path reaching
+either, **`V == 0` implies `V <= L`.** The two conditions overlap on exactly
+one input, and the order decides which leaf claims it.
+
+Reversed, P3 becomes unreachable: every empty body satisfies b4 first and
+returns OK, and `LENGTH_SHORT` becomes a constant in the module's public names
+that **no input can produce.** A dead-band defect — and invisible to any suite
+that never passes 0, which is to say invisible to a suite written from "short,
+medium, long".
+
+Neither operator is wrong and neither guard is redundant. **The order is the
+whole of the correctness**, and it is the second time in two stories that a
+property of this module lives in the sequence rather than the conditions —
+US13's cap operator was the first.
+
+### 5. Finding 3 — no limit makes a band empty, unlike the severity bands
+
+| Band | Inputs | Count |
+|---|---|---|
+| SHORT | `V == 0` | 1 |
+| OK | `1 .. L` | L |
+| LONG | `L+1 .. 2L` | L |
+| VERY_LONG | `2L+1 ..` | unbounded |
+
+Every count is at least 1 for every `L >= 1`, so **all four bands are populated
+at every valid limit**, including `L = 1` where OK and LONG hold one value
+each.
+
+Contrast `classify_severity`, where MINOR is empty at limit 1 and MAJOR at 1
+and 2 — the reason `MIN_SEVERITY_LIMIT` and `MIN_SOUND_LIMIT` exist at all.
+The difference is entirely in the boundaries: `L` and `2L`, both exact
+multiples, against `L + L // 2`, which truncates.
+
+**Integer division in a boundary is what makes a band collapsible**, and this
+story has none.
+
+### 6. Finding 4 — it is `parameter_count_rating` with one input moved
+
+For every `V >= 1` the two agree band for band — OK ↔ `RATING_OK`, LONG ↔
+`RATING_MANY`, VERY_LONG ↔ `RATING_EXCESSIVE` — because b4 and b5 here are b3
+and b4 there, unchanged. **The only input where they differ is `V == 0`**,
+which is OK in US14 and SHORT here.
+
+US14 has no SHORT band and does not need one: a function taking zero parameters
+is ordinary, where a function with zero lines is a stub. **The same arithmetic
+serves two measurements whose zero means different things** — the clearest case
+in the project of a shape being reusable while its *edges* are not.
+
+### 7. Finding 5 — scaling is exact, and needs no luck
+
+`function_length_rating(V·f, L·f) == function_length_rating(V, L)` for every
+integer `f >= 1`, because both boundaries are exact multiples of L and
+`V <= L ⟺ Vf <= Lf`. No floor is taken anywhere, so no gap exists for an
+integer to fall into.
+
+**Third distinct behaviour under scaling in the project:**
+
+| Function | Exact? | Why |
+|---|---|---|
+| `depth_from_indent` | yes | the floor comes *after* the division; the factor cancels |
+| `classify_severity` | yes, **by luck** | the floor opens a gap no integer can occupy |
+| `function_length_rating` | yes | **there is no floor** |
+
+### 8. Concolic walk
+
+Seeded with `(62, 50)` — a 62-line function against the default
+`function_loc_limit`.
+
+| It. | Input | Path | Negated | Next |
+|---|---|---|---|---|
+| 1 | `(62, 50)` | P5 | `V <= 2L` | `(101, 50)` |
+| 2 | `(101, 50)` | P6 | `V > L` | `(50, 50)` |
+| 3 | `(50, 50)` | P4 | `V != 0` | `(0, 50)` |
+| 4 | `(0, 50)` | P3 | `L >= 1` | `(0, 0)` |
+| 5 | `(0, 0)` | P2 | `V >= 0` | `(-1, 50)` |
+| 6 | `(-1, 50)` | P1 | none | — |
+
+Six iterations, six paths, **100% path coverage with no backtracking.**
+
+**The step whose model was forced.** Iteration 3 negates `V != 0` and hands the
+solver `V >= 0 and L >= 1 and V == 0`. **V is pinned at 0.**
+
+Fourth step in the project with a unique model for the measurement, after
+US04's `(0, 0)`, US17's `(0, 0)` and US23's `R = 0` — and the third where the
+forced value is zero. The pattern is worth naming: **a zero is the only value a
+guard can single out without naming a threshold.** Every singleton partition in
+the project is `x == 0` under some reading.
+
+L is left free and the walk keeps the seed's 50. That is the right choice and
+worth saying why: a solver also minimising L would return `(0, 1)`, a valid
+model and a worse test, because `L = 1` is where the bands are narrowest and a
+reader would wonder whether SHORT were an artefact of the limit rather than of
+the length.
+
+**The negation that would be refused, and is not a finding.** Selecting b4 for
+FALSE *on the path where b3 was TRUE* gives `V == 0 and V > L` with `L >= 1` —
+unsatisfiable. The walk never asks, because b4 is not evaluated on that path at
+all.
+
+That is the difference between an infeasible *path condition* and an
+unevaluated *branch*, and it is easy to conflate. **US13's refused negation was
+genuinely contradictory; this one is ordinary early-return behaviour**, and a
+walk reporting it as infeasibility would be overclaiming.
+
+### 9. Coverage
+
+| Measure | Value |
+|---|---|
+| Paths in the tree | 6 |
+| Paths tested | 6 |
+| Infeasible paths | 0 |
+| Singleton partitions | **1** — the project's third, and the first by choice |
+| Correctness living in statement order | **1** — b3 before b4 |
+| Bands empty at any valid limit | **0**, unlike `classify_severity` |
+| Negations with a unique model | **1** — iteration 3 |
+| Branch outcomes | 10 of 10 |
+| Statement coverage of `function_length_rating` | 100% |

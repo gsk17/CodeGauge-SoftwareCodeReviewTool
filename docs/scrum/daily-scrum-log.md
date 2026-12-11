@@ -2240,3 +2240,144 @@ negation produces them. Both are pinned by a test that asserts the consequence.
   for a corrupt line — opposite decisions a week apart, both protecting
   `load_history`, from different things. US36b is where both contracts are
   consumed
+
+---
+
+## 2026-12-11 (Sprint 3, day 4)
+
+### Cycle 2 opens. Four failing test files, and the tool starts to become a tool.
+
+The middle cycle is started: **US37 `review_file`, US18 `complexity_rating`,
+US38 `format_report` and US36b `load_history`** — 24 of the sprint's 55 points.
+All eight black-box files observed failing on the name that does not exist yet.
+
+Nothing merged, so the 0/100 rule pays nothing: **29 points remain against an
+ideal of 33.0**, and the margin narrows from 9.5 ahead to 4.0. That is the
+expected shape — cycle 1 carried 26 points because the dependency order
+front-loaded the heaviest firsts, and cycles 2 and 3 carry 24 and 5.
+
+**Three of the four stories are new modules.** `cli/review.py`,
+`cli/formatter.py` and the second half of `core/storage.py`. After this cycle
+the pipeline runs end to end for the first time.
+
+### Four decisions the stories did not make
+
+**US37 lives in `cli/review.py`, which the plan does not name.** Task 9 lists
+`cli/formatter.py` and `cli/menu.py` and says nothing about where the
+orchestrator goes. It is the pipeline — not presentation, not interaction — so
+it gets its own module. That leaves US38 and US39 owning one file each, and it
+means a later batch mode could call the pipeline without importing a menu.
+Recorded as a deliberate deviation from the plan.
+
+**US18 counts how many ways, not how far.** Zero limits exceeded is OK, one is
+COMPLEX, two or three is SEVERE. Magnitude is ignored on purpose.
+
+*How far* past a limit something is already has three expressions in this
+project — `classify_severity`'s bands, `nesting_penalty`'s per-level charge,
+and the issue list itself. **None of them answers how many different things are
+wrong with one function**, and that is the question a single-word verdict can
+answer and the others cannot. A reader wanting severity reads the issues; a
+reader scanning thirty functions wants to know which have more than one
+problem.
+
+The consequence is pinned rather than hidden: a function at complexity 11 and
+one at 500 both rate COMPLEX, and a barely-SEVERE function outranks a
+badly-COMPLEX one.
+
+**US18 takes six parameters, and that is the joke it creates.** Three
+measurements and three limits rather than a `Thresholds` object, because
+`core/complexity.py` depends on nothing in `model/` and importing it for one
+field would invert the dependency — every other function in the module takes
+its limit the same way.
+
+`param_limit` defaults to 4. **So `complexity_rating` is the first function in
+the project that its own `rule_params` would report**, a MINOR `PAR001`. The
+test pins it, because it is the sharpest evidence the project can offer that
+its thresholds are real rather than decorative.
+
+**US36b treats a missing history file as an empty history, not an error.** That
+is the opposite of `scan_file`, and both are right for different reasons.
+`scan_file`'s path is **named by the user**, so a missing file means they
+mistyped something and silence would hide it. `load_history`'s path is **the
+tool's own**, and its absence is the ordinary state of a fresh installation.
+Other `OSError`s still propagate — a directory where a file should be is a real
+fault.
+
+### The round trip is finally writable in full
+
+Day 4 of Sprint 2 recorded it as the invariant US33 could not assert and noted
+it belonged in US34's suite. US34 asserted it for **one line**. US36b asserts
+it for a **whole history**:
+
+    save every report in a list, load it back, and the list comes back
+
+with a **line-accounting identity** beside it —
+`recovered + rejected == lines in the file` — which is what makes "rejected" a
+checkable number rather than a comment. A line silently dropped breaks it, and
+so does one counted twice.
+
+**That closes a thread opened seventeen days ago**, across four stories and two
+sprints, and nothing was lost in between because each story wrote down what the
+next one would need.
+
+### US34's tag asymmetry arrives where it matters
+
+A `FUNC` line whose tag is corrupted to `REPORT` parses cleanly and **starts a
+new review**. So `load_history` returns an extra report named `withdraw`, with
+`rejected == 0`: nothing looks wrong and the history is wrong.
+
+US34 recorded this on 4 December as a design input to US36b rather than a
+defect to fix separately, and it is pinned in US36b's tests as the consequence.
+**The open question for the reviewer is whether US36b validates the grade and
+timestamp shapes to close it**, or whether a mis-tagged line should be caught
+by context when a whole file is read.
+
+### US38 has the weakest oracle in the project, and says so
+
+`format_report` returns prose. For a function returning a number there is an
+exact answer to check; for one returning text there is not.
+
+So its tests assert **completeness and structure** — every value in the report
+appears somewhere in the output, one line per function, one per issue, plus a
+fixed header and footer — and deliberately **do not** assert column widths,
+padding, or the words around a number. A test asserting the exact rendering
+fails whenever anyone improves the wording, and tests the author's taste rather
+than the program's behaviour.
+
+One exception is pinned exactly: **a score of 0 and a grade of F must both
+appear.** Those are the values a naive implementation drops, because
+`if report.score:` is false for 0 and a falsy check is the easiest way to write
+"only show this when it matters".
+
+### Stand-up
+
+**Gunjan**
+- Since yesterday: US37 `review_file` — failing tests in both black-box
+  packages, observed failing. New module `cli/review.py`; it completes each
+  record's `cc`, `rating`, `penalty`, `length_rating`, `param_rating` and
+  `duplication`, which `scan_file` left at their defaults
+- Tomorrow: US37 implementation
+- Impediments: none. **Its random suite is the first in the project to
+  exercise more than one module** — the properties are about twenty-seven
+  functions composing, and most cannot be stated about any single one
+
+**Kasam**
+- Since yesterday: US18 `complexity_rating` — failing tests in both packages,
+  observed failing. Counts exceeded limits rather than weighing them
+- Tomorrow: US18 implementation
+- Impediments: none
+
+**Saaket**
+- Since yesterday: US38 `format_report` — failing tests in both packages,
+  observed failing. Returns a string rather than printing, so `run()` stays
+  the only place in the codebase that calls `print`
+- Tomorrow: US38 implementation
+- Impediments: none
+
+**Harshita**
+- Since yesterday: US36b `load_history` — failing tests in both packages,
+  observed failing. Returns `(reports, rejected)`, which is the count US34's
+  docstring said was this story's job
+- Tomorrow: US36b implementation
+- Impediments: none. The tag asymmetry is a design decision to take, not a bug
+  to fix — flagged for the reviewer rather than settled unilaterally

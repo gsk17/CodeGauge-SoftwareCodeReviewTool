@@ -244,3 +244,114 @@ def save_review(report, path):
         for line in lines:
             handle.write(line + "\n")      # the terminator that makes append safe
     return len(lines)
+
+
+#: the fields a FUNC line does not carry, in FunctionRecord's positional order.
+#: A stored record keeps the seven values a reader of a history needs; the
+#: counts the complexity stage consumed to produce them are not stored, because
+#: nothing reads a history to re-run a review. They come back as zero, and a
+#: recovered record is therefore a report of a review, not an input to one.
+_UNSTORED_COUNTS = (0, 0, 0, 0, 0, 0)
+
+
+def _report_from(values):
+    """One empty ReviewReport from a parsed REPORT line's values."""
+    from model.review_report import ReviewReport
+
+    file_name, code, comment, blank, score, grade, timestamp = values
+    return ReviewReport(file_name, code, comment, blank, [], [], score, grade,
+                        timestamp=timestamp)
+
+
+def _record_from(values):
+    """One FunctionRecord from a parsed FUNC line's values."""
+    from model.function_record import FunctionRecord
+
+    name, start_line, loc, param_count, max_depth, cc, rating = values
+    return FunctionRecord(name, start_line, loc, param_count, max_depth,
+                          *_UNSTORED_COUNTS, cc=cc, rating=rating)
+
+
+def _issue_from(values):
+    """One Issue from a parsed ISSUE line's values."""
+    from model.issue import Issue
+
+    code, severity, line, message = values
+    return Issue(code, severity, line, message)
+
+
+def load_history(path):
+    """Read a history file back into reports - US36b.
+
+    Returns `(reports, rejected)`: the reviews that could be read, in file
+    order, and a count of the lines that could not. US34's docstring said
+    *"counting and reporting the rejected lines is US36's job"*, and this is
+    where that is paid. A caller comparing the count against what `save_review`
+    told it it had written can tell whether a history has decayed.
+
+    **A corrupt line costs its own record and nothing else.** That is the whole
+    purpose of the story and the argument US33 made for a tag per line over a
+    header declaring counts: the damage is bounded by the tag structure. A bad
+    FUNC line loses one function and the report keeps the rest.
+
+    **A `REPORT` line starts a new review**, and the FUNC and ISSUE lines after
+    it belong to it until the next `REPORT`. There is no separator and no
+    count, exactly as `save_review` writes it. So a FUNC line appearing before
+    any REPORT has no review to join: it is reported as rejected rather than
+    silently dropped, because a reader comparing counts should see it.
+
+    **A rejected line whose tag field says REPORT ends the current review.**
+    The review it would have started cannot be built, so the lines after it
+    have nothing to attach to and become orphans. A rejected line with any
+    other tag leaves the current review open, which is what keeps a damaged
+    FUNC line from costing its siblings.
+
+    That distinction can only be drawn as far as the tag field survives. **A
+    line damaged beyond recognising its tag leaves the current review open**,
+    so if that line was a REPORT, the FUNC and ISSUE lines that followed it are
+    attached to the *previous* review instead of being rejected. The line
+    accounting still balances - every line is either in a report or counted as
+    rejected - but the history is quietly wrong. It is the same shape of fault
+    as the FUNC-to-REPORT tag asymmetry recorded at US34, and it has the same
+    cause: the tag is the only thing in the format that is not checked against
+    anything else.
+
+    **A missing file is an empty history, not an error.** On first run there is
+    no `reviews.dat`, and a user who has never saved a review has an empty
+    history rather than a broken one. That is the opposite of `scan_file`,
+    which raises `OSError` for a missing path, and the two are right for
+    different reasons: `scan_file`'s path is named by the user, so its absence
+    means they mistyped something and silence would hide it, while this path is
+    the tool's own and its absence is the ordinary state of a fresh install.
+
+    Every other `OSError` still propagates. A directory where a file should be,
+    or a permission failure, is a real fault and must not be reported as "no
+    history yet".
+    """
+    try:
+        with open(path, "r", encoding="utf-8") as handle:
+            lines = handle.read().splitlines()
+    except FileNotFoundError:              # the first-run case, not a fault
+        return ([], 0)
+
+    reports = []
+    rejected = 0
+    current = None                         # the review the next line joins
+    for line in lines:
+        parsed = parse_record_line(line)
+        if parsed is None:
+            rejected = rejected + 1
+            if line.split(DELIMITER)[0] == TAG_REPORT:
+                current = None             # its followers have nothing to join
+            continue
+        tag, values = parsed
+        if tag == TAG_REPORT:
+            current = _report_from(values)
+            reports.append(current)
+        elif current is None:              # a FUNC or ISSUE with no review
+            rejected = rejected + 1
+        elif tag == TAG_FUNC:
+            current.records.append(_record_from(values))
+        else:                              # implicit else: TAG_ISSUE
+            current.issues.append(_issue_from(values))
+    return (reports, rejected)

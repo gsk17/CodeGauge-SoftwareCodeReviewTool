@@ -259,3 +259,80 @@ def function_length_rating(loc, limit):
     if loc <= 2 * limit:                   # over, but not by much
         return LENGTH_LONG
     return LENGTH_VERY_LONG                # implicit else: beyond twice
+
+
+#: the three per-function verdicts, worst last
+COMPLEXITY_OK = "OK"
+COMPLEXITY_COMPLEX = "COMPLEX"
+COMPLEXITY_SEVERE = "SEVERE"
+
+
+def complexity_rating(cc, max_depth, param_count, complexity_limit,
+                      nesting_limit, param_limit):
+    """One verdict per function from three measurements - US18.
+
+    Combines cyclomatic complexity, nesting depth and parameter count into a
+    single word, so a report can say something short about every function
+    instead of making a reader assemble three numbers themselves.
+
+    **The rating counts how many ways, not how far.** Nothing over its limit is
+    OK, one measurement over is COMPLEX, two or three over is SEVERE. Magnitude
+    is ignored on purpose: a complexity of 11 against a limit of 10 and a
+    complexity of 90 against the same limit both rate COMPLEX when nothing else
+    is over.
+
+    That is not an oversight. How far past a limit something is already has
+    three expressions in this project - `classify_severity`'s bands,
+    `nesting_penalty`'s per-level charge, and the issue list itself. None of
+    them says how many *different* things are wrong with one function, and that
+    is the one question a single-word verdict can answer and the others cannot.
+
+    So the rating and the issue list are complementary rather than redundant.
+    The issues tell a reader what to fix; the rating tells them whether this
+    function has one problem or several. The consequence is that a barely
+    SEVERE function outranks a badly COMPLEX one, and that is the intended
+    reading - two unrelated faults in one function are harder to work on than
+    one fault of any size.
+
+    **Each comparison is the inclusive `<=` used everywhere else in the
+    project**, so sitting exactly on a limit is acceptable and `(10, 3, 4)`
+    against the default limits is OK rather than SEVERE.
+
+    **Six parameters, and the joke that creates.** The function takes three
+    measurements and their three limits rather than a `Thresholds` object,
+    because `core/complexity.py` depends on nothing in `model/` and importing
+    it to read one field would invert the dependency. Every other function in
+    this module takes its limit the same way.
+
+    The consequence is that this is the first function in the project that its
+    own `rule_params` would report - six parameters against a default
+    `param_limit` of 4, a MINOR `PAR001`. The black-box suite pins it, because
+    it is the sharpest thing the project can say about its thresholds being
+    real rather than decorative.
+    """
+    measurements = (("cc", cc), ("max_depth", max_depth),
+                    ("param_count", param_count))
+    for name, value in measurements:
+        if value < 0:                      # none of the three is ever negative
+            raise ValueError("%s must not be negative, got %r" % (name, value))
+
+    limits = (("complexity_limit", complexity_limit),
+              ("nesting_limit", nesting_limit),
+              ("param_limit", param_limit))
+    for name, value in limits:
+        if value < 1:                      # as every limit in the project
+            raise ValueError("%s must be at least 1, got %r" % (name, value))
+
+    over = 0
+    if cc > complexity_limit:              # each comparison is inclusive
+        over = over + 1
+    if max_depth > nesting_limit:
+        over = over + 1
+    if param_count > param_limit:
+        over = over + 1
+
+    if over == 0:                          # nothing over: nothing to say
+        return COMPLEXITY_OK
+    if over == 1:                          # one fault, of any size
+        return COMPLEXITY_COMPLEX
+    return COMPLEXITY_SEVERE               # implicit else: two or three faults

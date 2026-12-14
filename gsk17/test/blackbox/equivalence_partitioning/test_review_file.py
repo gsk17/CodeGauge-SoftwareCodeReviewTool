@@ -221,6 +221,11 @@ def test_every_rule_can_fire_through_the_pipeline(tmp_path):
     source += ["    if a and b:", "        if c:", "            if d:",
                "                if e:", "                    return f"]
     source += [long_line]
+    # ten more decisions, so the cyclomatic complexity clears the limit of 10.
+    # The nested block above contributes only 4 ifs and one `and`, for a
+    # complexity of 6 - not enough to fire CC001, which is what this fixture
+    # was written to prove is wired.
+    source += ["    if a or b:", "        pass"] * 5
     source += ["    y = %d" % i for i in range(60)]
     report = review_file(_write(tmp_path, source), Thresholds())
     codes = {issue.code for issue in report.issues}

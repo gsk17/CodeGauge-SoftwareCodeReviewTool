@@ -1477,3 +1477,315 @@ looks like completeness.
 | Limitations becoming reachable | **2** — both inherited, neither new |
 | Concolic backtracking steps | **0** |
 | Statement coverage of `core/scanner.py` | 100% |
+
+## US37 — `cli.review.review_file(path, thresholds)`
+
+Written 15 December 2026, Sprint 3 day 6. Owner: Gunjan (gsk17), 5 points.
+
+**The orchestrator.** Twenty-six functions have been built that each do one
+thing to a number; this is the first that runs them in order and produces what
+the brief asks for — a review of a file. It is also the first analysis in this
+project that is **compositional rather than exhaustive**, and the first to find
+a defect that no single stage could contain.
+
+### 1. The function, with branches labelled
+
+```python
+def review_file(path, thresholds):
+    if thresholds is None: raise ValueError(...)            # b1
+    records, code, comments, blanks = scan_file(path)
+    issues = _file_issues(comments, code, thresholds)
+    for record in records:                                  # the records loop
+        _complete(record, thresholds)
+        issues.extend(_function_issues(record, thresholds))
+    issues.sort(key=lambda issue: issue.line)
+    score = score_from_issues(*counts)
+    return ReviewReport(..., grade_band(score), timestamp=now())
+```
+
+`_file_issues`: **b2** `code_lines == 0` → return early; **b3** the rule is
+silent → return empty.
+`_function_issues`: a literal tuple of five rule calls, filtered — **trip count
+constant at 5**.
+`_complete`: no decisions.
+
+### 2. Symbolic inputs
+
+A symbolic path S, a symbolic `Thresholds` with seven symbolic limits, and —
+through `scan_file` — a symbolic file: symbolic counts for code, comment and
+blank lines, and a symbolic sequence of records each carrying eleven symbolic
+integers.
+
+### 3. The tree, and why it stops where it does
+
+`review_file`'s own tree has seven leaves:
+
+| Path | Condition | Returns |
+|---|---|---|
+| P1 | `thresholds = None` | ValueError |
+| P2 | `open(S)` fails | OSError |
+| P3 | `code = 0` | no file-level issue |
+| P4 | `code > 0`, ratio ≥ minimum | no file-level issue |
+| P5 | `code > 0`, ratio < minimum | DOC001 at line 1 |
+| P6 | `\|records\| = 0` | no per-function rules |
+| P7 | `\|records\| > 0` | five rules per record |
+
+The inlined tree is not seven leaves. Each of the five per-function rules has
+four outcomes — silent, MINOR, MAJOR, CRITICAL — `complexity_rating` has eight,
+and the file rule has four, so a file with **one** function already carries
+
+    4^5 × 4 × 8 = 32,768
+
+leaf combinations, multiplied again per further function and again by
+`scan_file`'s own paths. The tree is finite and completely useless: every one of
+those combinations is a composition of contracts enumerated, witnessed and
+covered in their own stories.
+
+**So the analysis is compositional. Each stage's tree is cited; only the seams
+are solved.**
+
+| Seam | What is checked |
+|---|---|
+| `scan_file` → `_complete` | every record leaves with `cc ≥ 1` and three ratings |
+| `_complete` → the rules | raising one limit removes exactly one issue |
+| the rules → `score_from_issues` | the score recomputes from the printed issues |
+| the score → `grade_band` | the grade recomputes from the score |
+| the issues → the report | every issue's line is 1 or a record's start line |
+
+Each is a wire. A pipeline that passed `max_depth` where `param_count` was
+expected, or scored from the measurements rather than from the issues, breaks
+one of them and nothing else.
+
+### 4. Finding 1 — the tool mis-measures its own source
+
+The concolic walk was seeded with a real file — `core/line_metrics.py`, 74
+lines, two small validated functions, documented at length — because every
+previous walk in the project started from a constructed input. It answers a
+question the constructed seeds cannot: **does the tool stay quiet on its own
+code?**
+
+It does not. The file scores **59, grade C**, with four issues:
+
+```
+DOC001  MAJOR     line  1   comment ratio 1% is below minimum 10%
+NEST001 CRITICAL  line 10   nesting depth 6 exceeds limit 3
+CC001   MINOR     line 45   cyclomatic complexity 14 exceeds limit 10
+NEST001 CRITICAL  line 45   nesting depth 6 exceeds limit 3
+```
+
+All four are false, and the walk traced each to its cause.
+
+**1. Docstrings are classified as code.** `classify_line` (US01) recognises `#`
+and nothing else, so 73 docstring and code lines count as code and the file's
+single `#` line is its only comment. The measured ratio is 1% for one of the
+most heavily documented files in the repository.
+
+**2. Prose is counted as boolean operators.** `_measure` counts `" and "` and
+`" or "` in every code line, and a docstring is a code line. Eleven occurrences
+of the English words *and* and *or* inside `depth_from_indent`'s documentation
+become eleven decision points: its cyclomatic complexity is reported as 14,
+against two `if` statements and a real complexity of 3.
+
+**3. A continuation line is measured as nesting.** The deepest "nesting" in both
+functions is a wrapped `raise` whose second line aligns under the opening
+parenthesis at column 25, which `depth_from_indent` reads as level 6. Nothing in
+either function is nested more than two deep.
+
+The third was **predicted in writing**. `depth_from_indent`'s own docstring says:
+*"a continuation line, a hand-aligned argument list or a file mixing conventions
+all produce widths that are not whole levels"*. US03 recorded the hazard, US09
+wired the measurement to it anyway, and nothing between the two noticed, because
+no test before this one measured a file written in the project's own house
+style.
+
+**All three are recorded as defects rather than fixed here.** The root cause of
+the first two is `classify_line`, Sprint 1 code with seven suites of its own; a
+change there moves numbers in every downstream story. That is scoped work for
+the hardening week, not something to slip into a commit adding tests.
+
+What this establishes is what thirty stories of unit testing could not: **every
+stage of this pipeline satisfies its own contract, and the tool still
+mis-measures ordinary Python.** It is the strongest argument in the project for
+integration-level testing, and it cost one real file.
+
+### 5. Finding 2 — a file with one function can never score zero
+
+A review of a file with n functions has at most **5n + 1** issues: five
+per-function rules fire at most once each per function, and `rule_comment_ratio`
+at most once for the file. Every issue costs at most `CRITICAL_WEIGHT = 15`, so
+
+    score ≥ 100 − 15 × (5n + 1)
+
+For n = 1 that is 100 − 90 = **10**, and the bound is tight: a single function
+tripping all five rules at CRITICAL with the file rule also CRITICAL scores
+exactly 10. **`WORST_SCORE` is unreachable through the pipeline for a
+one-function file**; two functions are needed to reach 0, and a two-function
+witness reaches it exactly.
+
+US29 `score_from_issues` floors the score at 0 and its own suite reaches the
+floor directly with `(10, 0, 0, 0)`. No file produces ten critical issues from
+one function, because no file *can*. The floor is correct, defensive, and — for
+the commonest input a reviewer looks at — dead.
+
+**This is a composition result.** It needs the rule count from `core.rules`, the
+weight from `core.scoring` and the record structure from `core.scanner`, and no
+one of the three can state it. It is the clearest evidence that compositional
+analysis buys something exhaustive enumeration would have buried.
+
+### 6. Finding 3 — the critical cap binds in a window 15 points wide
+
+`score_from_issues` lowers a score to 40 when three or more critical issues are
+present *and* the raw score is above 40. Three criticals already cost 45, so the
+cap lowers anything only when the remaining issues cost **less than 15 further
+points**:
+
+| Other penalty | Raw | Capped |
+|---|---|---|
+| 0 to 14 | 55 down to 41 | yes, to 40 |
+| 15 | 40 | already there |
+| 16 or more | below 40 | no |
+
+With four criticals the raw score is 40 exactly; with five it is 25. **The cap is
+live only at exactly three critical issues on an otherwise nearly clean file** —
+which is reachable, and the suite carries a witness scoring exactly 40.
+
+So the decision US29's docstring spends twenty lines defending — "lower to 40",
+never "set to 40" — governs a 15-point window at one exact critical count. The
+defence is right and the window is narrow, and both facts are worth having.
+
+### 7. Finding 4 — the new guard is load-bearing on exactly one input
+
+`_file_issues` returns early when `code_lines == 0`. Enumerating what would
+reach the comment rule without it:
+
+| code | comments | ratio | fires at the default minimum of 10 |
+|---|---|---|---|
+| 0 | 0 | 0 | yes — the empty file |
+| 0 | c > 0 | 100 | no |
+| k > 0 | 0 | 0 | yes, correctly |
+
+**The guard changes the answer for one input in the whole domain**: the file with
+nothing in it. For a comments-only file the ratio is already 100 and the rule is
+silent anyway.
+
+Branch coverage sees the guard taken and reports it covered by any empty file.
+Only the arithmetic shows that it matters once — the sharpest example in the
+project of coverage and consequence coming apart.
+
+The guard has one further effect, and it is a consequence of a known defect.
+`comment_ratio_min` may be set above 100 — `Thresholds.validate` accepts 150, the
+open item recorded at US23 — and at such a minimum a comments-only file would
+report DOC001, since 100 < 150. The guard suppresses that too. **It is masking a
+symptom of the missing ceiling, not fixing it**, and the fix remains where US23
+put it.
+
+### 8. Finding 5 — the clock appears in no path condition
+
+`datetime.now()` is the one non-deterministic value in the pipeline, and it is
+read **after** the last decision and written straight into the report. It is in no
+path condition, so it cannot change which path any input takes.
+
+That is why two reviews of an unchanged file are equal in every field but one,
+and why the non-determinism costs the analysis nothing: a value no decision
+reads is a value symbolic execution can ignore. Had the timestamp been used to
+order anything, or compared against a stored one, every path condition in this
+tree would carry the clock and none would be solvable.
+
+### 9. The concolic walk
+
+Seeded with `core/line_metrics.py` against the defaults, then degraded one
+measurement at a time.
+
+| It. | Input | Negated | Next |
+|---|---|---|---|
+| 1 | `core/line_metrics.py` | ratio ≥ minimum | strip the comments |
+| 2 | the same, comments removed | `code > 0` | empty the file |
+| 3 | an empty file | `\|records\| > 0` | one function |
+| 4 | one small function | params ≤ limit | widen the signature |
+| 5 | a wide signature | depth ≤ limit | nest it |
+| 6 | a nested function | loc ≤ limit | lengthen it |
+| 7 | a long function | longest ≤ limit | one long line |
+| 8 | a long line | cc ≤ limit | add decisions |
+| 9 | all five rules firing | critical < 3 | push three to CRITICAL |
+| 10 | three criticals, raw above 40 | `score > 40` | a second bad function |
+| 11 | two bad functions, score 0 | `thresholds != None` | pass None |
+| 12 | None thresholds | `open` succeeds | a missing path |
+| 13 | a missing path | none | — |
+
+Thirteen iterations: every leaf of `review_file`'s own tree, every rule and
+every severity band, without enumerating the inlined tree.
+
+### 10. Finding 6 — a pipeline accumulates where a cube toggles
+
+US18 and US38, analysed the same day, both produced Gray codes, because their
+conditions are independent: flipping one changes one. Here the conditions are
+**not** independent — they are all read from one file. Adding nesting adds lines,
+which moves `loc`; adding decisions adds `if` statements, which adds nesting.
+
+So iterations 4 to 8 cannot be a Gray code. Each negation asks for a file
+satisfying one more constraint than the last, and the natural answer is to
+*accumulate*: iteration 8's file trips all five rules because nothing it added
+could take away what 4 to 7 put in.
+
+**That is the practical difference between a cube and a pipeline.** A cube's
+conditions can be set one at a time; a pipeline's are coupled through the input,
+and the walk accumulates instead of toggling. The project now has three
+exploration shapes on record — chain, cube, accumulation — each produced by the
+same procedure on a differently shaped program.
+
+### 11. Finding 7 — iteration 10 derived Finding 2 from the other direction
+
+Negating `score > CAPPED_SCORE` at iteration 10 asks for a file whose raw score
+is at or below 40 with three criticals present. **No edit to a single function
+satisfies it**, for the reason Finding 2 states arithmetically. The solver's
+answer is to add a second function.
+
+Two techniques, one result, neither borrowed from the other. That is the
+strongest form the project's cross-checking takes, and it is the second time in
+this cycle that the symbolic and concolic analyses have confirmed each other
+rather than merely agreeing — US18's live tree and its zero refused negations
+being the first.
+
+### 12. Finding 8 — a compositional walk inherits its callees' dead code
+
+US09 `scan_file` is inlined here and US09's own walk refused a negation: its
+`relative > 0` guard is dead. Reaching that guard through `review_file` would
+need a function body indented less than its header, which `_body_end` already
+excludes — so the dead code is still dead, for the same reason.
+
+But **no negation in this walk was refused**, because none reached that guard:
+the thirteen conditions negated are all in `review_file`, the rules and the
+scorer. A compositional walk inherits unreachable code without re-deriving it,
+which is the cost of not building the inlined tree and the reason US09's finding
+is cited rather than repeated.
+
+### 13. Finding 9 — what thirteen iterations did not touch
+
+Four of the seven thresholds were never varied. The walk changed the *file* to
+satisfy each negation, because that is what a user varies; it could equally have
+tightened the limits, and a walk seeded with a strict `Thresholds` would reach
+the same leaves without editing any code.
+
+The two are not equivalent in one respect, and it is the respect that matters
+for the report: **a limit can be set to a value no file can satisfy, and a file
+cannot be written to satisfy a limit that is already impossible.** US23's
+unsatisfiable `comment_ratio_min = 150` is exactly that case, and no walk over
+files will ever find it.
+
+### 14. Coverage
+
+| Measure | Value |
+|---|---|
+| Decisions | 4 own; 26 functions reached |
+| Inlined leaf combinations for one function | **32,768** — enumerated compositionally, not exhaustively |
+| Loops | records loop at `k = 2` (sufficient); rule loop constant at 5 |
+| Feasible paths of its own tree | **7 of 7** |
+| Seams checked | **5** |
+| Defects found | **3** — all by reviewing one real file |
+| Dead code found in callees | **1** — inherited from US09, not re-derived |
+| Refused negations | **0** |
+| Unreachable scorer branches through the pipeline | **1** — the floor, for a one-function file |
+| Concolic iterations | 13, **no backtracking** |
+| Black-box tests | 29 |
+| White-box tests | 58 |
+| Statement coverage of `cli/review.py` | 100% |

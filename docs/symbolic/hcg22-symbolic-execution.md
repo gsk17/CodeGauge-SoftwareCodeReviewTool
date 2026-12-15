@@ -1426,3 +1426,262 @@ correctness living in sequence.
 | Is `k = 2` necessary? | **No** — proved; no state crosses iterations |
 | Invariants reaching across calls | **1** — the accumulation identity |
 | Statement coverage of `save_review` | 100% |
+
+## US36b — `core.storage.load_history(path)`
+
+Written 15 December 2026, Sprint 3 day 6. Owner: Harshita (hcg22), 8 points.
+
+The loading half of US36, and **the first function in the project that branches
+on the result of a function written to fail quietly.** US34
+`parse_record_line` returns `None` rather than raising so that one bad line
+cannot destroy a history; this is the caller it was promised to.
+
+### 1. The function, with branches labelled
+
+```python
+def load_history(path):
+    try:
+        lines = open(path).read().splitlines()
+    except FileNotFoundError:                     # e1 caught, e2 propagates
+        return ([], 0)
+    for line in lines:                            # the line loop
+        parsed = parse_record_line(line)
+        if parsed is None:                        # b1
+            rejected += 1
+            if line.split(DELIMITER)[0] == TAG_REPORT:   # b2
+                current = None
+            continue
+        tag, values = parsed
+        if tag == TAG_REPORT:   current = new review     # b3
+        elif current is None:   rejected += 1            # b4
+        elif tag == TAG_FUNC:   current.records.append(…)# b5
+        else:                   current.issues.append(…)
+    return (reports, rejected)
+```
+
+Inlined from `parse_record_line`: **c1** the line is `None`; **c2** an unknown
+tag; **c3** the wrong arity; **d1** an empty numeric field; **d2** a non-digit
+in a numeric field.
+
+### 2. Symbolic inputs
+
+A symbolic path S, and through it a symbolic sequence of symbolic strings. What
+matters about each line is its tag field F, its arity N, and whether its
+numeric fields are runs of digits. One piece of state crosses iterations: C,
+the review a line joins.
+
+### 3. The tree
+
+Three file-level leaves:
+
+| Path | Condition | Returns |
+|---|---|---|
+| P1 | `open(S)` raises `FileNotFoundError` | `([], 0)` |
+| P2 | `open(S)` raises another `OSError` | propagates |
+| P3 | `open(S)` succeeds | the loop |
+
+and six per-line leaves under P3:
+
+| Leaf | Condition | Witness | Effect |
+|---|---|---|---|
+| Q1 | not R, `F = "REPORT"` | `REPORT\|a.py\|x\|8\|5\|85\|B\|` | rejected, C := none |
+| Q2 | not R, `F != "REPORT"` | `junk` | rejected |
+| Q3 | R, tag = REPORT | `REPORT\|a.py\|40\|8\|5\|85\|B\|` | C := a new review |
+| Q4 | R, tag != REPORT, C = none | a leading `FUNC` line | rejected |
+| Q5 | R, tag = FUNC, C != none | `FUNC\|f\|1\|2\|3\|4\|5\|OK` | a record |
+| Q6 | R, tag = ISSUE, C != none | `ISSUE\|CC001\|MAJOR\|1\|m` | an issue |
+
+`not R` decomposes into c2, c3, d1 and d2 — and c1, which no input satisfies.
+**Nine leaves, eight feasible.**
+
+### 4. Finding 1 — the third dead branch in the project, and the first dead by type
+
+`parse_record_line` raises `ValueError` for a `None` line, and its docstring
+argues the case at length: *"data faults return, caller faults raise… this is
+the only function in the project that splits the difference."*
+
+`load_history` is its only caller. The lines come from
+`handle.read().splitlines()`, whose postcondition is a list of strings. **No
+file makes that branch reachable**, so the distinction US34 drew has, today,
+exactly zero live instances through the pipeline.
+
+That does not make the guard wrong — a future caller could pass `None`, and the
+guard is what would tell them so. It makes the claim untested by anything but a
+direct call, which US34's own black-box suite does make.
+
+**The proof is of a different kind from the project's other two dead branches.**
+US13 `nesting_penalty` and US09 `scan_file` both had guards no integer could
+satisfy, and the proof was arithmetic — a system with no model. Here the proof is
+a postcondition: `splitlines` returns strings. There is no inequality to solve
+and no solver to refuse.
+
+| Dead branch | Story | Proof |
+|---|---|---|
+| the penalty guard | US13 | arithmetic — UNSAT |
+| `relative > 0` | US09 | arithmetic, from loop ordering — UNSAT |
+| `line is None` | US36b | **type — a postcondition** |
+
+Three dead branches, two proved by arithmetic and one by type, and the type
+argument is both the cheapest and the strongest.
+
+### 5. Finding 2 — the one path condition that contradicts itself in plain English
+
+Q1 is reached when **the line could not be parsed and its first field says
+REPORT**. Read aloud that is a contradiction; as a path condition it is
+consistent, because `parse_record_line` rejects for four reasons and only one of
+them — c2 — concerns the tag. A line can carry a sound tag and unsound numbers,
+and that is the ordinary case for a half-written file.
+
+The decision has to exist. A rejected REPORT line starts a review that cannot be
+built, so the FUNC and ISSUE lines after it must be rejected rather than
+attached to the previous review. Without b2 the counts would still balance and
+the history would be quietly wrong.
+
+**Its limit is exactly the clause it tests.** When the damage reaches the tag
+field itself, Q1's condition is false, the line falls to Q2, and C is left open
+— so a damaged REPORT's followers join the *previous* review. It is the same
+shape of fault as US34's tag asymmetry and the same cause: **the tag is the only
+thing in this format that nothing cross-checks.**
+
+### 6. Finding 3 — four ways to be unreadable, one number to report them
+
+c2, c3, d1 and d2 are four disjoint, independently satisfiable conditions that
+converge on the same two leaves. The function returns a count, so a caller
+comparing it against what `save_review` reported learns **how much** of a history
+has decayed and nothing about **why**.
+
+The story asked for decay detection, and this is detection, not diagnosis. A
+caller wanting the reason would need the rejected lines themselves — and a
+function returning every bad line would hand its caller the problem US33's
+format was designed to contain.
+
+### 7. Finding 4 — the accounting identity is an invariant, not a path property
+
+On every feasible path:
+
+    sum(1 + len(records) + len(issues) for each report) + rejected == len(lines)
+
+Every line increments exactly one side: it becomes a report, a record, an
+issue, or a rejection. No leaf consumes a line without accounting for it and
+none accounts for a line twice.
+
+**The case analysis proves it; walking confirms it eight times.** This is the
+second invariant of that kind in the cycle, after US38's fixed line count, and
+the two were found the same way — by reading the control flow rather than by
+solving a condition. Two in one cycle, after none in two sprints, is worth
+noting in the retrospective: the orchestration stories have invariants where the
+measurement stories had witnesses.
+
+### 8. Finding 5 — what the tree cannot see
+
+Q3's path condition constrains the tag field and the arity. It says nothing
+about whether the two **agree in meaning**, because nothing in the format records
+what a line was meant to be beyond its tag.
+
+So a FUNC line whose tag is corrupted to REPORT satisfies Q3 exactly: eight
+fields, four numeric, all digits. It starts a new review named after a function
+and `rejected` stays at zero. **Every branch behaves correctly and the history is
+wrong.** No path-based technique can find this, because there is no incorrect
+path. It was found at US34 by comparing a line against what wrote it.
+
+### 9. The concolic walk
+
+Seeded with **a file `save_review` actually wrote** — one review of `a.py`, two
+records, one issue, four lines.
+
+| It. | Input file | Leaves | Negated | Next |
+|---|---|---|---|---|
+| 1 | REPORT, FUNC, FUNC, ISSUE | Q3 Q5 Q5 Q6 | `tag = FUNC` | last line becomes FUNC |
+| 2 | REPORT, FUNC, FUNC, FUNC | Q3 Q5 Q5 Q5 | `C != none` | drop the REPORT |
+| 3 | FUNC | Q4 | `R` | make it unreadable |
+| 4 | junk | Q2 | `F = "REPORT"` | retag it |
+| 5 | `REPORT\|a.py\|x\|8\|5\|85\|B\|` | Q1 via d2 | a digit field | empty it |
+| 6 | `REPORT\|a.py\|\|8\|5\|85\|B\|` | Q1 via d1 | the arity | shorten it |
+| 7 | `REPORT\|a.py\|40\|8\|5` | Q1 via c3 | tag is known | unknown tag |
+| 8 | `SUMMARY\|1\|2\|3` | Q2 via c2 | a line exists | empty the file |
+| 9 | (empty file) | P3, no lines | `open` succeeds | remove the file |
+| 10 | (missing path) | P1 | `FileNotFoundError` | a directory |
+| 11 | (a directory) | P2 | none | — |
+
+Eleven iterations, every feasible leaf, no backtracking, **one negation
+refused**.
+
+### 10. Finding 6 — the solver's output is a document, not a tuple
+
+Every concolic walk in this project so far negated a condition and asked for an
+integer. Here each negation asks for **a file**, and a file must stay consistent
+with the conditions its earlier lines already decided.
+
+That changes the cost of a step. Negating line 4's `tag == TAG_FUNC` leaves
+lines 1 to 3 fixed — the new input is the old file with one line rewritten.
+Negating line 4's `current is none` cannot be done by editing line 4 at all: it
+requires that **no earlier line left a review open**, so the prefix changes too,
+and iteration 3 drops to a single-line file because that is the smallest input
+satisfying the new prefix.
+
+**A path condition over a sequence constrains the whole sequence**, which is the
+first structural difference between this walk and the ten before it, and the
+reason the walk shrinks rather than grows.
+
+### 11. Finding 7 — the seed is the only input in `save_review`'s range
+
+Iterations 2 to 11 are files **no part of this project can produce**:
+`save_review` emits a REPORT line before its records, terminates every line, and
+never writes a non-digit into a count. Ten of the eleven inputs are outside the
+range of the only writer.
+
+That is the function's purpose rather than a criticism of the walk.
+`load_history` exists to survive files `save_review` did not write —
+hand-edited, truncated, or left half-flushed by a crash. As a property of the
+pair: **`save_review` and `load_history` are inverse on a vanishingly small part
+of this function's input space, and the whole of the story's value is in the
+rest of it.** The round-trip tests cover the small part; the walk covers the
+rest.
+
+### 12. Finding 8 — a third of the walk explored a distinction the function discards
+
+Iterations 5 to 8 change nothing about `load_history`'s own decisions: all four
+lines are unreadable and the walk is exploring *why*, inside the callee. From
+the caller's point of view they are one leaf visited four times — Finding 3
+above.
+
+That is what inlining buys and what it costs. It finds the four causes and
+spends four of eleven iterations on a difference the program is designed not to
+report. Recorded because the hours matter.
+
+### 13. Finding 9 — the loop needs `k = 2`, and here two is necessary
+
+Every previous bounded loop in this project needed `k = 2` for the *shape* of
+the iteration — a second character, a second comma, a second line. This one
+needs it for **state**: C is carried between iterations, and an orphan is by
+definition a line whose predecessor did not leave a review open.
+
+A single iteration cannot express that. At `k = 1`, b4 is reachable only through
+a file whose very first line is a FUNC, and the case the story exists for — a
+damaged REPORT followed by its own records — is never reached. **This is the
+first loop in the project where `k = 1` would hide a defect rather than merely
+prove less**, which is the strongest justification the convention has had.
+
+| Story | Loop | `k = 2` necessary? | Why |
+|---|---|---|---|
+| US09 | header loop | yes | `_body_end` needs two functions |
+| US09 | body loop | yes | duplicates need two lines |
+| US33, US36a | append loops | no | no state crosses iterations |
+| US18 | validation loops | n/a | trip count constant |
+| US36b | the line loop | **yes — for state** | an orphan needs a predecessor |
+
+### 14. Coverage
+
+| Measure | Value |
+|---|---|
+| Decisions | 9 own, 5 inlined |
+| Loops | 1, bounded at `k = 2`, **necessary** |
+| Feasible paths | **8 of 9** |
+| Dead branches found | **1** — c1, `line is None` |
+| Refused negations | **1** — c1, refused on a postcondition rather than UNSAT |
+| Invariants proved over all paths | **1** — the line accounting identity |
+| Recorded limitations | **1 new** — a tag damaged past recognition mis-attributes orphans |
+| Concolic iterations | 11, **no backtracking** |
+| Black-box tests | 27 |
+| White-box tests | 48 |
+| Statement coverage of `core/storage.py` | 100% |

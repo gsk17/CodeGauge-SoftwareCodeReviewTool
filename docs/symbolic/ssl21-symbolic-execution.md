@@ -1287,3 +1287,201 @@ had it stayed in scope.
 | Arguments appearing in no path condition | **1** — `line` |
 | Message producers now checked delimiter-free | **6 of 6** |
 | Statement coverage of `rule_line_length` | 100% |
+
+## US38 — `cli.formatter.format_report(report)`
+
+Written 15 December 2026, Sprint 3 day 6. Owner: Saaket (ssl21), 3 points.
+
+**The first function in the project whose output is for a human**, and the
+first with no arithmetic in any decision.
+
+### 1. The function, with branches labelled
+
+```python
+def format_report(report):
+    if report is None: raise ValueError(...)            # b1
+    timestamp = report.timestamp
+    if timestamp == "": timestamp = _NO_TIMESTAMP       # b2
+    functions = str(len(report.records)) if report.records else _NO_FUNCTIONS   # b3
+    issues = str(len(report.issues)) if report.issues else _NO_ISSUES           # b4
+    lines = [header, file, reviewed, counts, score]     # five fixed
+    lines.append(functions heading)                     # six
+    for record in report.records: lines.append(...)     # loop 1
+    lines.append(issues heading)                        # seven
+    for issue in report.issues: lines.append(...)       # loop 2
+    lines.append(rule)                                  # eight
+    return "\n".join(lines)
+```
+
+`_heading`, `_function_line` and `_issue_line` contain no decisions.
+
+### 2. Symbolic inputs
+
+A symbolic reference R for the report, a symbolic string T for its timestamp,
+and two symbolic sequences Rs and Is. Only emptiness and nullity are tested;
+no field of any record or issue reaches a condition.
+
+### 3. The tree
+
+| Path | Condition | Returns |
+|---|---|---|
+| P1 | `R = None` | ValueError |
+| P2 | `T != "", \|Rs\|>0, \|Is\|>0` | `8 + \|Rs\| + \|Is\|` lines |
+| P3 | `T = "", \|Rs\|>0, \|Is\|>0` | same count |
+| P4 | `T != "", \|Rs\|=0, \|Is\|>0` | `8 + \|Is\|` |
+| P5 | `T != "", \|Rs\|>0, \|Is\|=0` | `8 + \|Rs\|` |
+| P6 | `T = "", \|Rs\|=0, \|Is\|>0` | `8 + \|Is\|` |
+| P7 | `T = "", \|Rs\|>0, \|Is\|=0` | `8 + \|Rs\|` |
+| P8 | `T != "", \|Rs\|=0, \|Is\|=0` | 8 |
+| P9 | `T = "", \|Rs\|=0, \|Is\|=0` | 8 |
+
+**Nine leaves, nine feasible.** As at US18, nothing is dead — for a different
+reason: US18 reaches no callee, this one reaches three that do not branch.
+
+### 4. Finding 1 — the first path condition a solver cannot help with
+
+Every condition above is a reference comparison, a string equality or an
+emptiness test. **There is no arithmetic anywhere in the tree.** Thirty stories
+of symbolic execution in this project have been systems of integer
+inequalities, solved by hand and recorded as witnesses.
+
+Here the solving is case analysis over a product of booleans, and any witness
+satisfying a case works as well as any other. The witnesses are therefore
+**examples, not solutions**: `T = ""` is the only value satisfying `T = ""`, but
+every other string satisfies `T != ""` equally, so there is nothing to choose.
+
+That marks the boundary of the technique. The symbolic analysis of this
+function is correct, complete and nearly content-free — and the interesting
+property is not in the tree at all.
+
+### 5. Finding 2 — the output's shape is a path invariant
+
+On all eight reachable paths through the body:
+
+    len(output.splitlines()) == 8 + len(records) + len(issues)
+
+The eight fixed lines are appended unconditionally. b2, b3 and b4 each choose
+*what one line says* and never *whether it is said*.
+
+**A property true on every path is not discovered by walking paths.** It is
+proved by observing that the eight appends sit outside every conditional and
+that each loop appends one line per item — a statement about structure.
+Enumerating the nine leaves confirms it nine times and establishes nothing.
+
+This is the clearest instance in the project of a useful white-box result that
+came from reading the control flow rather than from solving anything, and it is
+the counterweight to the eleven stories where solving was the whole of the work.
+
+The obvious implementation breaks the invariant. Writing "no issues" as its own
+line, or dropping the timestamp line when there is no timestamp, makes the
+shape depend on the content — and **branch coverage is identical either way**.
+Covering b3 and b4 proves they run, not that they are harmless.
+
+### 6. Finding 3 — why two reports of one file diff cleanly
+
+Because the count depends only on the shape, and because every column is padded
+to a fixed width rather than to the widest value present, **the line a value
+appears on is determined by the report's shape alone.** Rename a function to
+something forty characters longer and no other line moves.
+
+Measuring the content and padding to it is what a reader with one report would
+ask for. It makes two reports of the same file, before and after a change,
+differ on every line. The layout is written for the second reader and costs the
+first one some ragged columns.
+
+### 7. Finding 4 — the widths are lower bounds, so nothing can be lost
+
+`ljust` returns a value unchanged when it is wider than the width, so each
+rendered field has length `max(len(v), w)` and never `w`. The function cannot
+truncate, and therefore cannot lose information, for any input. The black-box
+suite checks the two values that can plausibly be long; symbolically it holds
+for all eleven rendered values at once.
+
+### 8. Finding 5 — the one thing the tree cannot distinguish
+
+P3, P6, P7 and P9 all carry `T = ""` and print "not recorded". A report that has
+never been through `review_file` and a report whose timestamp was lost between
+the review and here are identical in the output.
+
+`ReviewReport.timestamp` defaults to `""` and `review_file` is its only writer,
+so today the first case is the only one. **Neither the formatter nor a reader of
+its output can tell them apart**, which is acceptable with one writer and worth
+knowing before there are two. Recorded rather than fixed: a second marker would
+be a field with no present meaning.
+
+### 9. The concolic walk
+
+Seeded with the report `review_file` produces from a small module: a clock
+timestamp, two records, three issues. Recording each path as the triple
+(T empty, Rs empty, Is empty):
+
+| It. | Triple | Path | Negated | Next |
+|---|---|---|---|---|
+| 1 | F F F | P2 | `\|Is\| > 0` | drop the issues |
+| 2 | F F T | P5 | `\|Rs\| > 0` | drop the records |
+| 3 | F T T | P8 | `\|Is\| = 0` | add an issue |
+| 4 | F T F | P4 | `T != ""` | clear the stamp |
+| 5 | T T F | P6 | `\|Is\| > 0` | drop the issue |
+| 6 | T T T | P9 | `\|Rs\| = 0` | add a record |
+| 7 | T F T | P7 | `\|Is\| = 0` | add an issue |
+| 8 | T F F | P3 | `R != None` | pass None |
+| 9 | — | P1 | none | — |
+
+**A Gray code again**, for the same procedural reason as US18 on the same day,
+and from an unrelated cause: US18's cube is three measurements against three
+limits, a cube of *data*; this is a timestamp and two optional sections, a cube
+of *presentation*. Two functions with nothing in common produce the same
+exploration shape, because the shape comes from the independence of the
+conditions and not from what they mean.
+
+The project now has both shapes on record — a chain in the six rules, a cube
+here and at US18. **A chain costs n iterations for n paths; a cube costs 2^k for
+k conditions, and the walk achieves the optimum either way.**
+
+### 10. Finding 6 — the first story where the concolic walk is redundant
+
+Concolic execution exists to get past what a solver cannot handle: run on
+concrete values, collect the path condition the concrete run took, negate it.
+**There is no such arithmetic here**, so the symbolic tree is already complete
+and exact. The walk produced the same nine paths in a different order and found
+nothing new.
+
+That is worth stating plainly. The techniques are applied per story because the
+brief asks for them, and honest reporting means recording when one adds
+nothing: **for a function whose decisions carry no arithmetic, concolic testing
+degenerates into enumeration, and the symbolic analysis has already
+enumerated.**
+
+The contrast is US23, where the same technique on the same rule shape found an
+inverted band structure and an unsatisfiable configuration, and US09, where it
+refused a negation and so proved a guard dead. Both turned on arithmetic.
+
+### 11. Finding 7 — what no path-based technique can see here
+
+The walk never varies **what is in** a record or an issue, because no decision
+reads those values; they are interpolated into a line and never compared. So
+every property about content — a long name not truncated, a message surviving
+whole, a severity word appearing — is invisible to both techniques and lives in
+the black-box suite.
+
+**A path-based technique cannot see a value that no path condition mentions**,
+and in this function that is almost every value in the report. Stated here
+because it is the first story where the proportion is that lopsided, and
+because it is the honest answer to why US38's black-box suite is larger than its
+white-box one.
+
+### 12. Coverage
+
+| Measure | Value |
+|---|---|
+| Decisions | 4 |
+| Loops | 2, bounded at `k = 2`, **sufficient not necessary** |
+| Feasible paths | **9 of 9** |
+| Dead branches found | 0 |
+| Refused negations | 0 |
+| Concolic iterations | 9, **no backtracking** |
+| Techniques that added nothing | **1 — concolic, recorded as redundant** |
+| Values appearing in no path condition | **11 of 13 rendered values** |
+| Black-box tests | 33 |
+| White-box tests | 36 |
+| Statement coverage of `cli/formatter.py` | 100% |

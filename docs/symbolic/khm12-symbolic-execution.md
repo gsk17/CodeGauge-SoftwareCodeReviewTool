@@ -1363,3 +1363,204 @@ walk reporting it as infeasibility would be overclaiming.
 | Negations with a unique model | **1** — iteration 3 |
 | Branch outcomes | 10 of 10 |
 | Statement coverage of `function_length_rating` | 100% |
+
+## US18 — `core.complexity.complexity_rating(cc, max_depth, param_count, complexity_limit, nesting_limit, param_limit)`
+
+Written 15 December 2026, Sprint 3 day 6. Owner: Kasam (khm12), 8 points.
+
+**The first graded function in the project that calls nothing.** Every
+white-box analysis since US19 has been inter-procedural by inlining, because
+every rule delegates its severity to `classify_severity`. This one compares six
+integers and counts.
+
+### 1. The function, with branches labelled
+
+```python
+def complexity_rating(cc, max_depth, param_count,
+                      complexity_limit, nesting_limit, param_limit):
+    for name, value in (("cc", cc), ("max_depth", max_depth),
+                        ("param_count", param_count)):
+        if value < 0: raise ValueError(...)          # b1, b2, b3
+    for name, value in (("complexity_limit", complexity_limit),
+                        ("nesting_limit", nesting_limit),
+                        ("param_limit", param_limit)):
+        if value < 1: raise ValueError(...)          # b4, b5, b6
+    over = 0
+    if cc > complexity_limit:    over += 1           # b7
+    if max_depth > nesting_limit: over += 1          # b8
+    if param_count > param_limit: over += 1          # b9
+    if over == 0: return COMPLEXITY_OK               # b10
+    if over == 1: return COMPLEXITY_COMPLEX          # b11
+    return COMPLEXITY_SEVERE
+```
+
+### 2. Symbolic inputs
+
+Six symbolic integers, all of which appear in path conditions: C, D, P for the
+measurements and L1, L2, L3 for their limits. No derived state and no callee.
+
+### 3. The tree
+
+| Path | Condition | Witness | Returns |
+|---|---|---|---|
+| P1 | `C < 0` | `(-1,2,3,10,3,4)` | ValueError, `cc` |
+| P2 | `C>=0, D<0` | `(5,-1,3,10,3,4)` | ValueError, `max_depth` |
+| P3 | `C,D>=0, P<0` | `(5,2,-1,10,3,4)` | ValueError, `param_count` |
+| P4 | valid, `L1<1` | `(5,2,3,0,3,4)` | ValueError, `complexity_limit` |
+| P5 | …`L2<1` | `(5,2,3,10,0,4)` | ValueError, `nesting_limit` |
+| P6 | …`L3<1` | `(5,2,3,10,3,0)` | ValueError, `param_limit` |
+| P7 | `C<=L1, D<=L2, P<=L3` | `(5,2,3,10,3,4)` | OK |
+| P8 | `C>L1, D<=L2, P<=L3` | `(11,2,3,10,3,4)` | COMPLEX |
+| P9 | `C<=L1, D>L2, P<=L3` | `(5,4,3,10,3,4)` | COMPLEX |
+| P10 | `C<=L1, D<=L2, P>L3` | `(5,2,5,10,3,4)` | COMPLEX |
+| P11 | `C>L1, D>L2, P<=L3` | `(11,4,3,10,3,4)` | SEVERE |
+| P12 | `C>L1, D<=L2, P>L3` | `(11,2,5,10,3,4)` | SEVERE |
+| P13 | `C<=L1, D>L2, P>L3` | `(5,4,5,10,3,4)` | SEVERE |
+| P14 | `C>L1, D>L2, P>L3` | `(11,4,5,10,3,4)` | SEVERE |
+
+**Fourteen leaves, fourteen feasible.**
+
+### 4. Finding 1 — the first function in eleven stories with no infeasible path
+
+Every suite from US19 onward carried a table of dead leaves, because every rule
+inlines `classify_severity` and three of that function's branches restate
+guards the caller has already made. The pattern held so consistently that
+US24's write-up inherited the table wholesale.
+
+This function calls nothing, and the consequence is not a smaller tree — fourteen
+leaves is the largest in this module — but a **completely live** one. That
+isolates where the project's dead code comes from: **infeasibility in this
+codebase is produced by delegation, not by branching.** Eleven stories of
+inlined analysis support the claim and this one is the control case.
+
+### 5. Finding 2 — eight path conditions, three outputs
+
+| Verdict | Paths | Combinations |
+|---|---|---|
+| OK | 1 | nothing over |
+| COMPLEX | 3 | any one over |
+| SEVERE | 4 | any two, or all three |
+
+SEVERE covers half the lattice. A reader seeing it learns that at least two of
+three measurements are over and nothing else — not which two, not by how much.
+**The path condition carries the information; the return value does not.**
+
+`over == 2` and `over == 3` reach the same leaf by different path conditions
+and no caller can recover the difference. If a later story needs it, the fix is
+a count rather than a word, and the table above is where the cost of that
+change is already written down.
+
+### 6. Finding 3 — the verdict is invariant under scaling, proved in one line
+
+For any integer k ≥ 1, `C > L1` if and only if `k·C > k·L1`, because
+multiplication by a positive integer preserves the order. The same holds for
+the other two comparisons, so the three over-flags — and the verdict — are
+unchanged by scaling every argument.
+
+The black-box suite samples this over 400 random inputs at three factors; the
+symbolic argument settles it **for every k ≥ 1 and every input**, which no
+finite number of trials can do. It is the clearest case in the project where
+the symbolic analysis is not merely confirmatory.
+
+The bound `k ≥ 1` matters: at k = 0 every argument becomes 0, the limit
+validations fail at P4, and the scaled call raises rather than agreeing. The
+random suite could not have sampled that, because it only ever scales upward.
+
+### 7. Finding 4 — the limits cannot check their own meaning
+
+C, D and P are interchangeable in the verdict: P8, P9 and P10 are identical
+under permutation. The limits are each bound to one measurement, but the
+validations P4, P5 and P6 are identical in shape and differ only in the name in
+the message.
+
+So a caller that transposed two limits would be told nothing.
+`complexity_rating(5, 4, 3, 10, 3, 4)` is COMPLEX and
+`complexity_rating(5, 4, 3, 10, 4, 3)` — nesting and parameter limits swapped —
+is OK. `review_file` is the only caller and **nothing in this function could
+detect the transposition**; six integers cannot check their own meaning. That is
+why US37's suite checks the wiring from the caller's end, by raising one limit
+and watching one issue disappear.
+
+### 8. Finding 5 — the loops have a constant trip count, so `k` does not apply
+
+Both validation loops iterate over a literal tuple of three pairs. The trip
+count is 3 for every input, so they unroll exactly and the tree above is
+complete rather than bounded.
+
+| Story | Loop bound | Why |
+|---|---|---|
+| US02 `count_leading_spaces` | k = 2 needed | characters, input-dependent |
+| US08 `count_parameters` | k = 2 needed | commas, input-dependent |
+| US33 `serialise_report` | k = 2 enough | records and issues, independent |
+| US09 `scan_file` | k = 2 needed twice | lines, and ordering matters |
+| US36a `save_review` | k = 2 enough | lines, independent |
+| US18 `complexity_rating` | **no bound** | literal tuple, trip count 3 |
+
+A convention justified differently six times is a convention being thought
+about rather than applied, which was the point of writing it down at US02.
+
+### 9. The concolic walk
+
+Seeded with `(14, 5, 3, 10, 3, 4)` — a moderately tangled function against the
+defaults.
+
+| It. | Input | Path | Negated | Next |
+|---|---|---|---|---|
+| 1 | `(14,5,3,…)` | P11 | `P > L3` | `(14,5,5,…)` |
+| 2 | `(14,5,5,…)` | P14 | `D > L2` | `(14,3,5,…)` |
+| 3 | `(14,3,5,…)` | P12 | `P > L3` | `(14,3,3,…)` |
+| 4 | `(14,3,3,…)` | P8 | `C > L1` | `(10,3,3,…)` |
+| 5 | `(10,3,3,…)` | P7 | `P > L3` | `(10,3,5,…)` |
+| 6 | `(10,3,5,…)` | P10 | `D > L2` | `(10,5,5,…)` |
+| 7 | `(10,5,5,…)` | P13 | `P > L3` | `(10,5,3,…)` |
+| 8 | `(10,5,3,…)` | P9 | `L3 >= 1` | the validations |
+| 9–14 | the six guards | P6→P1 | — | — |
+
+**The walk is a Gray code.** Iterations 1 to 8 visit all eight combinations of
+the over-flags and each step flips exactly one bit:
+
+    TTF  TTT  TFT  TFF  FFF  FFT  FTT  FTF
+
+That is not arranged; it falls out of the procedure. The three conditions are
+independent, so negating the most recently decided one changes one flag and
+leaves the others where the previous input put them. Eight combinations cost
+eight iterations, nothing is visited twice and nothing is backtracked:
+**concolic execution enumerates the hypercube optimally without being told that
+is what it is doing.**
+
+Contrast `rule_line_length`, whose inlined tree is a *chain* — each severity
+band reachable only by failing the one before — explored in six steps down a
+line. Same technique, same cost per step, completely different shape. **The
+shape of the walk is the shape of the program**, and this is the first story
+where that shape is a cube.
+
+### 10. Finding 6 — the first walk that cannot be spoiled by its seed
+
+US21, US23 and US24 all reported seed-dependence: seeded with a small limit,
+the walk finds some severity bands infeasible, terminates early, and truthfully
+reports complete coverage of a smaller program. US24 concluded that three
+stories with the same finding made it a property of `classify_severity`.
+
+Here **no seed can do that.** Each over-flag is one comparison between two free
+integers, so both outcomes are satisfiable at every limit including 1, and all
+fourteen paths are reachable from any valid seed.
+
+The same cause gives the opposite conclusion, and it reduces to one sentence:
+**a band can be empty; a threshold cannot.** Severity bands are arithmetic in
+the limit — `limit + limit // 2` truncates — and can vanish. This function has
+no bands.
+
+### 11. Coverage
+
+| Measure | Value |
+|---|---|
+| Decisions | 11 |
+| Loops | 2, trip count constant at 3 — **no bound needed** |
+| Feasible paths | **14 of 14** |
+| Dead branches found | **0** — the first such function in eleven stories |
+| Refused negations | **0** |
+| Concolic iterations | 14, **no backtracking** |
+| Seed-dependent coverage | **none** — the first walk of which that is true |
+| Black-box tests | 30 |
+| White-box tests | 38 |
+| Statement coverage of `core/complexity.py` | 100% |

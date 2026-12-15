@@ -2381,3 +2381,253 @@ appear.** Those are the values a naive implementation drops, because
 - Tomorrow: US36b implementation
 - Impediments: none. The tag asymmetry is a design decision to take, not a bug
   to fix — flagged for the reviewer rather than settled unilaterally
+
+## 2026-12-14 (Sprint 3, day 5)
+
+### Four implementations, and a file that committed cleanly while being unreadable
+
+Commit 2 on all four cycle-2 branches: `complexity_rating` in
+`core/complexity.py`, `format_report` in a new `cli/formatter.py`,
+`load_history` in `core/storage.py`, and `review_file` in a new
+`cli/review.py`. Every branch green against its own story's black-box suite —
+1621, 1624, 1618 and 1650 tests respectively — and the runtime grew from 515
+statements to **657, still at 100%**.
+
+Nothing merged, so the 0/100 rule pays nothing: **29 points remain against an
+ideal of 27.5**, and the margin narrows from 4.0 ahead to 1.5 behind for the
+first time this sprint. That is the expected shape of a cycle's middle day and
+not a signal; the 24 points land when the PRs land.
+
+### US37 depends on US18, and the branch says so
+
+`review_file` fills `record.rating` from `complexity_rating`, which is Kasam's
+story in the same cycle. Three options were open: delay US37's implementation
+until US18 merged, commit US37 with a failing import, or merge Kasam's branch
+into Gunjan's.
+
+**The merge was taken**, as commit `4cf5183` with a message naming the reason.
+It keeps every commit green, it makes the dependency visible in the history
+rather than implicit in the order, and it costs one instruction to the
+reviewer: merge US18's pull request first and US37's diff reduces to its own
+two files. The alternative — a commit whose tests do not run — would have put a
+red commit in a repository whose whole evidence is that every commit is green.
+
+The stand-up's job tomorrow is to make sure the PR order follows: Kasam's
+first, then the other three.
+
+### A fixture that could not test what it claimed
+
+`test_every_rule_can_fire_through_the_pipeline`, written at commit 1 to prove
+no rule is silently unwired, **cannot fire `CC001`**. Its fixture carries four
+`if` statements and one `and`, so the cyclomatic complexity is 6 against a limit
+of 10, and the one assertion the test exists for was passing vacuously — the
+other five codes were present and the sixth was asserted on its own line.
+
+Corrected at commit 2 with ten further decisions and the reason in the commit
+message. Changing a commit-1 test at commit 2 is a deviation from the
+three-commit order, recorded here rather than quietly done: **the alternative
+was to leave a test in the suite whose name is a claim it does not check.**
+
+Worth noting what caught it. Not review, not coverage — the fixture is fully
+covered either way — but running the test against a working implementation for
+the first time. A test written before the code can be wrong in a way only the
+code reveals.
+
+### Process defect: PowerShell wrote the source file as UTF-16
+
+The commands append a function to an existing module. Run in PowerShell, `>>`
+encodes as UTF-16, which put **3,787 null bytes** into `core/complexity.py`.
+Python refused to compile it, and all fourteen `khm12` black-box files failed
+to collect with `SyntaxError: source code string cannot contain null bytes`.
+
+**The commit succeeded anyway**, because `git commit` does not read the bytes it
+stores. The repair was to rebuild the file as UTF-8 with LF endings and amend;
+the commit had not been pushed, so no force-push was needed and the
+three-commit order survived intact.
+
+Two things are worth taking from it. First, the remaining append was moved to a
+short Python script that writes UTF-8 explicitly and refuses to run twice —
+the fix is a tool, not a reminder. Second, **the command block already runs
+`pytest` before `git commit`, and it did, and the fourteen errors were
+ignored** because the commit line followed in the same paste. The check was in
+the right place and was not read. That is the second time this project has lost
+time to something that scrolled past in a pasted block — the first was the
+branch mix-up on 3 December — and the pattern is now worth a line in the
+retrospective: **output that is not read is not a check.**
+
+### Stand-up
+
+**Gunjan**
+- Since yesterday: US37 `review_file` implemented — the pipeline runs end to
+  end for the first time. Merged Kasam's US18 branch first, because the rating
+  comes from it
+- Tomorrow: US37 white-box suites and symbolic section
+- Impediments: none. Flagging the PR order for tomorrow — US18 must merge
+  before US37 or the diff carries Kasam's commits
+
+**Kasam**
+- Since yesterday: US18 `complexity_rating` implemented. Lost about half an
+  hour to the UTF-16 append and the amend
+- Tomorrow: US18 white-box suites and symbolic section
+- Impediments: none, now. The append is scripted so it cannot recur
+
+**Saaket**
+- Since yesterday: US38 `format_report` implemented. Eight fixed lines plus one
+  per function and one per issue, with the empty cases carried on the headings
+  so a report's shape never depends on its content
+- Tomorrow: US38 white-box suites and symbolic section
+- Impediments: none
+
+**Harshita**
+- Since yesterday: US36b `load_history` implemented. A rejected line whose tag
+  field still reads `REPORT` ends the current review, which is what stops a
+  damaged review's records joining the one before it
+- Tomorrow: US36b white-box suites and symbolic section
+- Impediments: none. The limitation is recorded in the docstring: a line
+  damaged past recognising its tag cannot be handled that way
+
+## 2026-12-15 (Sprint 3, day 6)
+
+### Cycle 2 closes at 24 points, and the tool fails its own review
+
+Commit 3 on all four branches — **180 white-box tests** across branch coverage,
+symbolic execution and concolic testing, and four sections added to the
+symbolic-execution documents — then four pull requests, reviewed on the
+rotation and merged in dependency order: `#69` US18, `#70` US38, `#71` US36b,
+`#72` US37.
+
+**24 points closed. 5 points remain against an ideal of 22.0 — 17.0 ahead of
+the line**, with only US39 `run()` left. The suite stands at **1890 tests**,
+up from 1591 at the start of the cycle, and `core/`, `cli/` and `model/` remain
+at **100% of 657 statements**.
+
+### The finding of the sprint: three defects, found by reviewing one real file
+
+US37's concolic walk was seeded with a file from this repository —
+`core/line_metrics.py` — because every previous walk in the project started
+from a constructed input. It answers a question the constructed seeds cannot:
+**does the tool stay quiet on its own code?**
+
+It does not. The file scores **59, grade C**, and all four of its issues are
+false.
+
+| Reported | Reality | Cause |
+|---|---|---|
+| comment ratio 1% | one of the best-documented files in the repo | docstrings are classified as code |
+| cyclomatic complexity 14 | two `if` statements, real complexity 3 | English *and* / *or* in docstrings counted as boolean operators |
+| nesting depth 6, twice | nothing nested deeper than two | a continuation line aligned under an opening parenthesis |
+
+The third was **predicted in writing**. `depth_from_indent`'s own docstring, from
+Sprint 1, says *"a continuation line, a hand-aligned argument list or a file
+mixing conventions all produce widths that are not whole levels"*. US03 recorded
+the hazard, US09 wired a measurement to it, and nothing between the two noticed
+— because no test before today measured a file written in the project's own
+house style.
+
+**All three are recorded rather than fixed.** The root cause of the first two is
+`classify_line`, Sprint 1 code with seven suites of its own, and changing it
+moves numbers in every downstream story. They need numbering as Defects 10, 11
+and 12 in the README and a scoped slot in the hardening week; today's commits
+add tests and must not also change behaviour.
+
+What this establishes is what thirty stories of unit testing could not. **Every
+stage of this pipeline satisfies its own contract, and the tool still
+mis-measures ordinary Python.** It is the strongest argument in the project for
+integration-level testing, and it cost one real file and one walk.
+
+### Two results that came from composing stages, not from any one
+
+**A file with one function can never score 0.** At most `5n + 1` issues are
+possible — five per-function rules and one per file — each costing at most 15,
+so the floor for one function is exactly 10. `score_from_issues`' zero floor,
+which US29's own suite reaches directly with `(10, 0, 0, 0)`, is **unreachable
+through the pipeline** until a second function exists. The bound needs the rule
+count, the weight and the record structure, and no single module can state it.
+
+**The critical cap binds in a window 15 points wide.** Three criticals already
+cost 45, so the cap lowers a score only when everything else costs under 15
+further points — which is exactly three criticals on an otherwise nearly clean
+file. The decision US29's docstring spends twenty lines defending is correct
+and governs a narrow window, and both facts are now written down.
+
+US37's concolic walk reached the first of those from the other direction:
+negating `score > 40` with three criticals present had no single-function
+answer, so the solver added a function. **Two techniques, one result, neither
+borrowed from the other.**
+
+### Two invariants, proved by reading rather than by solving
+
+US38's output is always `8 + len(records) + len(issues)` lines, and US36b
+accounts for every line in a history exactly once — a report, a record, an
+issue, or a rejection. Neither is a property of any path; both are properties of
+the control flow, and enumerating the leaves confirms them without establishing
+them.
+
+Two in one cycle, after none in two sprints. The measurement stories had
+witnesses; **the orchestration stories have invariants**, and that is worth a
+line in the retrospective about what the techniques are for.
+
+### US18 is the project's control case for dead code
+
+Fourteen paths, all feasible — **the first graded function in eleven stories
+with no infeasible leaf**, because it is the first that calls nothing. Every
+dead branch found so far came from a rule inlining `classify_severity` and
+restating a guard its caller had already made.
+
+So: **infeasibility in this codebase is produced by delegation, not by
+branching.** Eleven stories support it and this one is the control.
+
+Its concolic walk is also the first that no seed can spoil. US21, US23 and US24
+all reported seed-dependence, and the cause reduces to one sentence: **a band
+can be empty; a threshold cannot.** Severity bands are arithmetic in the limit
+and `limit + limit // 2` truncates; US18 has no bands.
+
+### A requirements-management gap, closed today
+
+US37, US38 and US39 were created as stories at the Sprint 2 review on
+6 December and **never had GitHub issues** — nine days of work against three
+stories with no issue to trace to. Created today as **#66, #67 and #68**, with
+the owner as assignee and the three labels the other 36 carry, and #66 and #67
+closed by their pull requests.
+
+Also corrected: **#32 (US36) was still assigned to Gunjan** although the story
+moved to Harshita at the same review and both halves are her commits. Reassigned
+to `guduru0112`, so the issue and the author now agree.
+
+Neither is a coding fault and both are REQM evidence — traceability from
+backlog to issue to branch to pull request is the thing being graded, and two
+links were missing. The process question for the retrospective is what should
+have caught it: the stories were added to the backlog, the branches, the plan
+and the burndown, and the issue list was the one place nobody updated.
+
+### Stand-up
+
+**Gunjan**
+- Since yesterday: US37 white-box suites — 58 tests — and its symbolic section.
+  PR `#72` merged. Found three defects by seeding the walk with a real file
+- Tomorrow: cycle 3 opens — US39 `run()`, the last story, 5 points
+- Impediments: none. The three defects need numbering in the README and a slot
+  in the hardening week; raising it at the review on 20 December
+
+**Kasam**
+- Since yesterday: US18 white-box suites — 38 tests — and its symbolic section.
+  PR `#69` merged first, as agreed, so US37's diff stayed clean. Reviewed US37
+- Tomorrow: supporting US39; no story of my own this cycle
+- Impediments: none
+
+**Saaket**
+- Since yesterday: US38 white-box suites — 36 tests — and its symbolic section.
+  PR `#70` merged. Reviewed US18
+- Tomorrow: supporting US39
+- Impediments: none. Recorded honestly in the write-up that the concolic walk
+  added nothing over the symbolic tree for this function, because none of its
+  decisions carries arithmetic
+
+**Harshita**
+- Since yesterday: US36b white-box suites — 48 tests — and its symbolic
+  section. PR `#71` merged, closing #32 and completing US36 across both halves.
+  Reviewed US38
+- Tomorrow: supporting US39
+- Impediments: none. US34's `line is None` guard is proved dead through this
+  caller — the project's third dead branch, and the first proved from a
+  postcondition rather than from an unsatisfiable system

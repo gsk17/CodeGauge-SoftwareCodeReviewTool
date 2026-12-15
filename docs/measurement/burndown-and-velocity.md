@@ -84,8 +84,8 @@ was never run against it.
 | 2 | Wed 9 Dec | 44.0 | 55 | 0 | all four cycle-1 implementations written, each module at 100% from its own story's tests; nothing merged, so the 0/100 rule pays nothing |
 | 3 | Thu 10 Dec | 38.5 | **29** | 26 | US09, US15, US24, US36a merged. **9.5 points ahead of the line** - the first cycle close in three sprints to land below the ideal rather than level with it, because the dependency order front-loaded 26 of 55 points into cycle 1 |
 | 4 | Fri 11 Dec | 33.0 | 29 | 0 | cycle 2 opens - US37, US18, US38, US36b started, 24 points; nothing merged, so the 0/100 rule pays nothing and the margin narrows from 9.5 to 4.0 ahead |
-| 5 | Mon 14 Dec | 27.5 | _ | _ | |
-| 6 | Tue 15 Dec | 22.0 | _ | _ | |
+| 5 | Mon 14 Dec | 27.5 | 29 | 0 | commit 2 - the four implementations; nothing merged, so the 0/100 rule pays nothing and the margin goes from 4.0 ahead to 1.5 behind. A PowerShell append wrote `core/complexity.py` as UTF-16; rebuilt as UTF-8 and the commit amended before any push |
+| 6 | Tue 15 Dec | 22.0 | **5** | 24 | cycle 2 closes - US18, US38, US36b and US37 merged as `#69` to `#72`. **17.0 points ahead of the line**, with only US39 left. Suite at 1890 tests, 657 statements at 100%. Three defects found by reviewing a real file through the finished pipeline |
 | 7 | Wed 16 Dec | 16.5 | _ | _ | |
 | 8 | Thu 17 Dec | 11.0 | _ | _ | |
 | 9 | Fri 18 Dec | 5.5 | _ | _ | |

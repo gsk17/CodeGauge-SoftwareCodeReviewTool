@@ -179,6 +179,15 @@ def test_r10_the_input_stream_ending_quits_without_raising():
     assert written != []
 
 
+def test_r10_the_input_can_end_part_way_through_an_option(tmp_path):
+    # A second partition, not the same as ending at the menu: the stream can
+    # end at any prompt, and each one has to treat "no answer" as a quit.
+    for script in (("1",), ("2",), ("2", "complexity_limit")):
+        write, written = _collector()
+        run(_script(*script), write, history_path=str(tmp_path / "h.dat"))
+        assert written != []
+
+
 # --------------------------------------------------------------------------
 # handle_review_choice, partitioned on its own.
 # --------------------------------------------------------------------------

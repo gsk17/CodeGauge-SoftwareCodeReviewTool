@@ -145,11 +145,20 @@ cases above satisfy it, and so does the recovery session on Sunday 15 November.
 | Velocity | 56 | 63 | 55 |
 | Tests at close | 725 | 1305 | 1997 |
 | Coverage | 100% | 100% | 100% |
-| CPI | 1.70 | 1.61 | **not computable** |
+| CPI | 1.70 | 1.61 | **1.36** |
+| Actual hours | 66.0 | 78.5 | **81.0** |
 
 **Average velocity 58 points, variance 8%, three sprints at 100% of
-commitment.** The one thing that cannot be said is the thing the sprint was
-designed to say.
+commitment.** CPI falls every sprint — 1.70, 1.61, 1.36 — and the cause is the
+mix of novel and repeated work rather than the pace: Sprint 3 was 34 of its 55
+points in first-of-their-kind stories, the highest proportion of the project.
+
+**The forecast was the thing being tested, and it was 4.6% low.** 77.4 hours
+predicted, 81.0 spent, against a capacity of 80. It is the first forecast this
+project built from its own measured rates, and a 4.6% miss on nine stories is a
+usable accuracy figure rather than a failure. The direction matters too: the
+model **understated** novel work, which is the same direction Sprint 2's own
+analysis warned about.
 
 **The re-cut was right.** The review on 6 December priced the full 77-point
 scope at roughly 105 hours against 80 of capacity and committed 55 instead.

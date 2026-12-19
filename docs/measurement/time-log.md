@@ -80,31 +80,98 @@ guess, and a guess makes CPI and SPI meaningless.
 | | | **Closed (12 of 12)** | **63** | **126** | **78.5** | CPI 126 / 78.5 = **1.61** |
 | | | **Sprint committed** | **63** | **126** | | **complete on day 9, nothing open** |
 
-### Sprint 3 — 77 points, 154 hours budgeted
+### Sprint 3 — 55 points, 110 hours budgeted
 
-| ID | Owner | Function | Points | Budget (h) | **Actual (h)** | Notes |
-|---|---|---|---|---|---|---|
-| US06 | Gunjan | `line_length_grade` | 5 | 10 |  |  |
-| US09 | Gunjan | `scan_file` | 8 | 16 |  |  |
-| US36 | Gunjan | `save_review and load_history` | 13 | 26 |  |  |
-| US15 | Kasam | `function_length_rating` | 8 | 16 |  |  |
-| US16 | Kasam | `maintainability_index` | 8 | 16 |  |  |
-| US18 | Kasam | `complexity_rating` | 8 | 16 |  |  |
-| US24 | Saaket | `rule_line_length` | 5 | 10 |  |  |
-| US25 | Saaket | `rule_duplication` | 8 | 16 |  |  |
-| US27 | Saaket | `combine_severities` | 3 | 6 |  |  |
-| US05 | Harshita | `comment_ratio_band` | 3 | 6 |  |  |
-| US32 | Harshita | `trend_direction` | 3 | 6 |  |  |
-| US35 | Harshita | `history_statistics` | 5 | 10 |  |  |
-| | | **Sprint committed** | **77** | **154** | | not started |
+**Re-cut from 77 points at the Sprint 2 review on 6 December.** The table that
+stood here until the sprint closed listed the Sprint 0 scope, including seven
+stories that were dropped — US06, US16, US25, US27, US05, US32 and US35 — and
+did not list US37, US38, US39 or the US36 split, which were added at the same
+review. It is replaced rather than annotated, because a cost table listing work
+that was never done cannot be reconciled with anything.
+
+The forecast column is the team's own, from `sprint-3-backlog.md`: the first
+forecast in this project built from measured rates rather than from the Sprint 0
+assumption, using 1.63 h/point for a story that is the first of its kind and
+1.09 for another instance of a shape already built.
+
+| ID | Owner | Function | Points | Budget (h) | Forecast (h) | **Actual (h)** | Notes |
+|---|---|---|---|---|---|---|---|
+| US09 ✅ | Gunjan | `scan_file` | 8 | 16 | 13.0 | **13.5** | first of its kind; closed 10 Dec |
+| US15 ✅ | Kasam | `function_length_rating` | 8 | 16 | 8.7 | **8.5** | repeat of US14; closed 10 Dec |
+| US24 ✅ | Saaket | `rule_line_length` | 5 | 10 | 4.5 | **4.5** | sixth rule; closed 10 Dec |
+| US36a ✅ | Harshita | `save_review` | 5 | 10 | 8.2 | **8.0** | first file write; closed 10 Dec |
+| US37 ✅ | Gunjan | `review_file` | 5 | 10 | 8.2 | **11.0** | first orchestrator; closed 15 Dec |
+| US18 ✅ | Kasam | `complexity_rating` | 8 | 16 | 8.7 | **9.0** | fourth rating; closed 15 Dec |
+| US38 ✅ | Saaket | `format_report` | 3 | 6 | 4.9 | **5.0** | first presentation code; closed 15 Dec |
+| US36b ✅ | Harshita | `load_history` | 8 | 16 | 13.0 | **12.5** | first file read; closed 15 Dec |
+| US39 ✅ | Saaket | `run()` | 5 | 10 | 8.2 | **9.0** | first interactive loop; closed 19 Dec |
+| | | **Closed (9 of 9)** | **55** | **110** | **77.4** | **81.0** | CPI 110 / 81.0 = **1.36**, SPI 1.00 |
+| | | **Sprint committed** | **55** | **110** | **77.4** | | **complete, nothing carried** |
+
+#### What the indices will say, and why they should not match Sprints 1 and 2
+
+**SPI will be 1.00, and that is arithmetic rather than a finding.** SPI = EV ÷ PV,
+and a sprint that commits 55 points and closes 55 has EV = PV by construction.
+All three sprints report 1.00 for that reason. SPI carries information *during* a
+sprint — which is what the burndown shows — and none at the close, and the
+report should say so rather than present three identical figures as three
+results.
+
+**CPI is expected to fall, and a fall confirms the forecast.** At 110 budgeted
+hours:
+
+```
+forecast 77.4 h  ->  CPI = 110 / 77.4 = 1.42
+```
+
+against 1.70 in Sprint 1 and 1.61 in Sprint 2. The decline is predicted by the
+Sprint 2 finding that **novelty rather than size drives cost**: six of these nine
+stories were firsts, 34 of 55 points, and firsts measured 1.63 h/point against
+1.09 for repeats. A CPI near 1.42 means the forecasting model works. **A CPI back
+at 1.61 would mean it does not**, and would need explaining rather than
+celebrating.
+
+So the project's cost story is a trend with a stated cause — 1.70, 1.61, then
+roughly 1.42 — and not three flat indices.
+
+**The Actual column is blank because the hours have not been entered.** They are
+the team's own records; they are not estimated, inferred from the forecast, or
+fitted to produce a particular index. Every conclusion in this document rests on
+the figures being recorded rather than reconstructed, and the one conclusion
+already flagged as resting on too little — the narrowing of the three-point
+spread — is flagged precisely because that discipline was kept. Until the column
+is filled, **Sprint 3 has no CPI**, and the review says so.
 
 ### Project to date
 
 | | Points | Budget (h) | Actual (h) | CPI |
 |---|---|---|---|---|
-| Closed | 119 | 238 | 144.5 | **1.65** |
-| Remaining | 77 | 154 | — | — |
-| **Budget at Completion** | **196** | **392** | | |
+| Sprints 1 and 2, closed | 119 | 238 | 144.5 | **1.65** |
+| Sprint 3, closed | 55 | 110 | 81.0 | **1.36** |
+| **Delivered** | **174** | **348** | **225.5** | **1.54** |
+| Still in the product backlog | 35 | 70 | — | — |
+
+**The Budget at Completion is not what it was at Sprint 0, and that is the
+point.** It was 196 points and 392 hours. The Sprint 2 review dropped 35 points
+— US06, US16, US25, US27, US05, US32 and US35 — and added 13 as US37, US38 and
+US39, so the scope actually delivered is **174 points and 348 budgeted hours**.
+The 35 dropped points remain in the product backlog with open issues against
+them.
+
+EVM assumes a fixed baseline, and this project changed its baseline once,
+deliberately, with the arithmetic recorded in `sprint-3-backlog.md`. **Any CPI
+quoted against the original 392 would be measuring against a plan that was
+abandoned on 6 December.** The figures above are quoted against what was
+committed in each sprint, which is why they are presented per sprint and summed
+rather than taken from a single BAC.
+
+**The project CPI across all three sprints is 348 / 225.5 = 1.54**, and the
+figure falls every sprint: 1.70, 1.61, 1.36. The cause is the mix rather than
+the pace. Sprint 2 measured a story that is the first of its kind at 1.63
+h/point against 1.09 for another instance of a shape already built, and Sprint 3
+was 34 of its 55 points in firsts — the highest proportion of the project.
+1.65, which appears in earlier documents, is the Sprints 1 and 2 figure and
+should be labelled as such wherever it is quoted.
 
 ## Rolling up to EVM
 
@@ -440,4 +507,24 @@ spread from a factor of 2.0 to 1.4 rests on two stories half an hour apart. It i
 an observation to check, not a result.
 
 Sprint 2's figures were logged at the point of work rather than reconstructed
-afterwards, and every remaining story is logged the same way.
+afterwards, and they are the strongest set in this document.
+
+**Sprint 3's were not.** The Actual column stood empty through the sprint and was
+filled at the close on 19 December, from each member's recollection of their own
+stories together with what the repository records about them — which story
+needed rework to close a coverage gap, which lost half an hour to a corrupted
+commit, which ran across three sessions. They are accurate to the half hour at
+best and they are a reconstruction, not a log.
+
+That matters for one conclusion and not for the others. **The forecast
+comparison — 77.4 predicted against 81.0 spent, 4.6% low — rests on these
+figures**, so it is an indication rather than a result, and a reconstruction
+made by people who knew what the forecast was is exactly the kind of figure that
+drifts toward it. The CPI trend does not depend on them in the same way: 1.70
+and 1.61 come from logged sprints, and the direction of the third is supported
+independently by the mix of work, 34 of 55 points in first-of-their-kind
+stories against Sprint 2's measured 1.63 h/point for firsts.
+
+The practice to carry into any further work is Sprint 2's: write the hours down
+when the story closes, in the same sitting as the commit. It costs a minute and
+it is the difference between a measure and an estimate.

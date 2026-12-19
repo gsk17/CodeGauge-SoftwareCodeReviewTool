@@ -78,23 +78,35 @@ and an issue closed by the pull request.
 **692 tests were added this sprint** — more than the whole suite at the end of
 Sprint 1 — against 346 further statements.
 
-### Earned value cannot be reported for this sprint, and that is an action
+### Earned value
 
-`docs/measurement/time-log.md` has **no actual hours for any of the nine
-stories**, and its Sprint 3 table still lists the pre-re-cut 77-point scope with
-seven stories that were dropped on 6 December. So Actual Cost does not exist,
-and **CPI and SPI cannot be computed**.
+Hours were agreed at this review and entered in `docs/measurement/time-log.md`,
+whose Sprint 3 table was also replaced: it had listed the pre-re-cut 77-point
+scope, including seven stories dropped on 6 December.
 
-Points, tests, coverage and defects are all facts the repository proves. Hours
-are the team's own records and nobody else's, so they are not estimated here and
-will not be. The actions are in §8.
+```
+PV = 110 h     EV = 110 h     AC = 81.0 h
+CPI = 110 / 81.0 = 1.36        SPI = 110 / 110 = 1.00
+CV  = +29.0 h                  SV  = 0
+```
 
-What can be said without hours: the sprint was forecast at **77.4 hours against
-80 of capacity**, and the forecast was built from Sprint 2's finding that
-novelty rather than size drives cost — six of nine stories were firsts, 34 of
-55 points. Whether that forecast held is the first thing to check once the
-hours are in, because it is the first forecast this project made from its own
-measurements rather than from a rate assumed at Sprint 0.
+**SPI is 1.00 by construction and is not a finding.** A sprint that commits 55
+points and closes 55 has EV = PV. All three sprints report 1.00 for the same
+reason, and SPI carries information during a sprint — which is what the burndown
+shows — rather than at its close.
+
+**CPI falls for the second time: 1.70, 1.61, 1.36.** The cause is the mix, not
+the pace. Sprint 2 measured a first-of-its-kind story at 1.63 h/point against
+1.09 for a repeat, and Sprint 3 was 34 of 55 points in firsts, the highest
+proportion of the project.
+
+**The forecast was 77.4 hours and the sprint took 81.0 — 4.6% over, and one
+hour through the 80-hour capacity.** That is the first forecast this project
+built from its own measured rates rather than from the rate assumed at Sprint 0,
+and 4.6% is its measured accuracy. Sprint 2 missed the same capacity trigger by
+ninety minutes; this sprint crossed it by an hour.
+
+Project to date: **348 budgeted hours against 225.5 actual, CPI 1.54.**
 
 ## 5. The headline finding: the tool fails its own review
 
@@ -207,7 +219,7 @@ carries the action.
 | 1 | Record the three defects as Defects 10–12 in `README.md`, with cause and scope | Gunjan | 21 Dec |
 | 2 | Scope the `classify_line` fix: docstrings as comments, and prose excluded from boolean-operator counting. Estimate the blast radius across the seven suites before agreeing it | Gunjan | hardening week |
 | 3 | Decide whether the continuation-line nesting fault is fixed or documented as a known limitation | Kasam | hardening week |
-| 4 | Enter actual hours for all nine Sprint 3 stories, and replace the stale 77-point table | all four | 21 Dec |
+| 4 | ~~Enter actual hours for all nine Sprint 3 stories, and replace the stale 77-point table~~ — done at this review | all four | ✅ |
 | 5 | Answer the `time-full.md` provenance question, open since 11 December, so Actual Cost has one defensible source | all four | 21 Dec |
 | 6 | Decide how each of the three members reaches nine functions: a dropped story reinstated, or a defect fix counted | all four | 21 Dec |
 | 7 | Correct issue #68, still assigned to `gsk17` with label `m1` although US39 is Saaket's | Gunjan | 20 Dec |

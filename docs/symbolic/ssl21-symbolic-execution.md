@@ -1485,3 +1485,259 @@ white-box one.
 | Black-box tests | 33 |
 | White-box tests | 36 |
 | Statement coverage of `cli/formatter.py` | 100% |
+
+## US39 — `cli.menu.run(read, write, history_path)`
+
+Written 19 December 2026, Sprint 3 day 9 (one day late — see §12). Owner:
+Saaket (ssl21), 5 points.
+
+**The last story in the backlog, the only interactive code in the project, and
+the ninth of nine functions in this document.** Everything else here is a
+function of its arguments; this one reads from a person and writes back to
+them.
+
+### 1. The function, with branches labelled
+
+```python
+def run(read=input, write=print, history_path=DEFAULT_HISTORY):
+    thresholds = Thresholds()
+    while True:                                  # the unbounded loop
+        for line in MENU: write(line)            # trip count 7, constant
+        choice = _ask(read, "Choice: ")
+        if choice is None:        return         # h1
+        if choice == "5":         return         # h2
+        if choice == "1":                        # h3
+            path = _ask(...)
+            if path is None:      return         # h3a
+            report, text = _attempt_review(path, thresholds)
+            write(text)
+            if report is not None: _record(...)  # h3b
+        elif choice == "2":                      # h4
+            name = _ask(...);  if None: return   # h4a
+            value = _ask(...); if None: return   # h4b
+            if apply_threshold_change(...): ...  # h4c
+        elif choice == "3":  write(_history_summary(...))   # h5
+        elif choice == "4":  for name in NAMES: write(...)  # h6
+        else:                write("not a valid choice")    # h7
+```
+
+Helpers: `_ask` **a1** EOF → None. `_attempt_review` **b1** `OSError`, **b2**
+`ValueError`, **b3** success. `apply_threshold_change` **c1** `int()` raises,
+**c2** the validator refuses, **c3** accepted. `_previous_score` **e1** a match,
+**e2** none. `_history_summary` **f1** empty, **f2** not. `_record` **g1** no
+previous score, **g2** one.
+
+Inlined `Thresholds.validate`: **d1** unknown name, **d2** not an `int` or is a
+`bool` — *infeasible*, **d3** below 1, **d4** a severity limit below 2, **d5**
+accepted.
+
+### 2. Symbolic inputs
+
+A symbolic sequence S of answers — the keystrokes — and the `Thresholds` T the
+session carries. One iteration of the body has **seven leaves**, and P3 and P4
+branch again on the answers that follow them.
+
+| Path | Condition | Witness | Effect |
+|---|---|---|---|
+| P1 | S exhausted | `()` | return |
+| P2 | head = "5" | `("5",)` | "Goodbye.", return |
+| P3 | head = "1" | `("1", path, "5")` | a review |
+| P4 | head = "2" | `("2", name, value, "5")` | a threshold change |
+| P5 | head = "3" | `("3", "5")` | the history |
+| P6 | head = "4" | `("4", "5")` | the thresholds |
+| P7 | otherwise | `("x", "5")` | a refusal |
+
+### 3. Finding 1 — the first function whose termination is a property of its input
+
+Every loop analysed in this project runs over a sequence already in memory:
+characters in a line, commas in a signature, lines in a file, records in a
+report. Each terminates because the sequence is finite, which is a fact about
+the program.
+
+`while True:` terminates because **the person quits, or the answers run out.**
+That is a fact about the input, and the obligation is discharged differently:
+
+- every path through the body either returns, or consumes at least one answer;
+- `_ask` returns `None` when the answers are exhausted;
+- every caller of `_ask` returns when it gets `None`.
+
+So a finite sequence of n answers gives at most n + 1 iterations and then a
+return — checked exactly, by counting menus. **For an infinite sequence it does
+not terminate, and that is the specification**, not a defect: a menu that
+stopped on its own would be a menu with a bug.
+
+### 4. Finding 2 — two more dead branches, proved from a postcondition
+
+`Thresholds.validate` refuses a value that is not an `int`, and refuses a `bool`
+specifically — `True` is an `int` in Python, and a caller passing it would
+otherwise set a threshold to 1.
+
+Through `apply_threshold_change` **neither is reachable**, because the value
+comes from `int(text.strip())` whose postcondition is a non-`bool` `int`.
+
+| Guard | Reachable from the menu? | Why |
+|---|---|---|
+| `name not in NAMES` | yes | the person types the name |
+| `not isinstance(value, int)` | **no** | `int()` returns an `int` |
+| `isinstance(value, bool)` | **no** | `int()` never returns a `bool` |
+| `value < 1` | yes | `"0"`, `"-1"` |
+| a severity limit `< 2` | yes | `"1"` |
+
+Those are the project's fourth and fifth dead branches. **The project now has
+two kinds**, and the distinction is worth the report:
+
+| Kind | Stories | Proof |
+|---|---|---|
+| arithmetic — no integer satisfies it | US13, US09 | an unsatisfiable system |
+| type — no value of that shape exists | US36b, **US39 ×2** | a callee's postcondition |
+
+The second kind is cheaper to prove and likelier to be worth keeping: these
+guards are not wrong, because `validate` is public and the menu is not its only
+possible caller. The suite reaches them by calling it directly.
+
+### 5. Finding 3 — the weakest oracle in the project, and not by a small margin
+
+US38 claimed the weakest oracle because `format_report` returns prose. `run`
+returns **nothing**. Its whole observable behaviour is *what it wrote, in order,
+and what it left in the history file.*
+
+So the suites assert three things: that the right phrases appear; that their
+counts are right — the invalid-choice message exactly once per invalid answer;
+and that the history file afterwards parses back through `load_history` with
+nothing rejected.
+
+**The third is the only hard oracle this story has**, and it exists only because
+US34 and US36b built a reader for the format US33 wrote. A menu whose output
+nothing could parse would be untestable except by reading it. That is an
+argument for the serialised format that nobody made when it was chosen.
+
+### 6. Finding 4 — the dispatch is a chain, which completes the set
+
+Seven mutually exclusive string comparisons: at most one is true, so there is
+nothing to combine and the tree is a line.
+
+| Shape | Stories | Cost |
+|---|---|---|
+| chain | the six rules, **US39** | n iterations for n paths |
+| cube | US18, US38 | 2^k for k independent conditions, walked as a Gray code |
+| accumulation | US37 | each step keeps what the last one added |
+
+**Three shapes, one procedure, thirty-three functions.** The shape of the
+exploration tracked the shape of the program every time and never the
+technique. That is the single most useful thing this project learned from
+applying the same four techniques to every function it wrote.
+
+### 7. Finding 5 — the session is the only state in the project
+
+`thresholds` is created once and carried across iterations. A limit changed at
+option 2 is in force at option 1 afterwards, which is the story's entire point:
+*"without editing code"*.
+
+So `k = 2` on the outer loop is **necessary**, for the reason it was necessary
+at US36b — one iteration cannot show that state persists. The test that shows
+it raises `param_limit` and then watches `PAR001` not appear.
+
+Nothing else outlives a session. A second run starts at the defaults, and the
+history file is the only thing that crosses the boundary.
+
+### 8. The concolic walk
+
+Seeded with **the session a person would actually have on a first run**: review
+a file, read the report, quit.
+
+| It. | Session | Negated | Next |
+|---|---|---|---|
+| 1 | `1, file, 5` | `choice = "5"` | a second option |
+| 2 | `1, file, 3, 5` | reports is empty | look first |
+| 3 | `3, 1, file, 5` | `choice = "1"` | change a limit |
+| 4 | `2, param_limit, 10, 5` | accepted | a bad value |
+| 5 | `2, param_limit, 0, 5` | `int()` succeeds | a bad word |
+| 6 | `2, param_limit, abc, 5` | `choice = "2"` | show the limits |
+| 7 | `4, 5` | `choice = "4"` | a wrong key |
+| 8 | `x, 5` | choice is a key | nothing at all |
+| 9 | *(no answers)* | answers remain | a path prompt |
+| 10 | `1` *(and nothing after)* | path is readable | a missing path |
+| 11 | `1, no_such_file.py, 5` | `OSError` | an unmeasurable file |
+| 12 | `1, wrapped.py, 5` | a previous review | review it twice |
+| 13 | `1, file, 1, file, 5` | none | — |
+
+### 9. Finding 6 — the solver's output is a dialogue
+
+Earlier walks negated a condition and asked for a different *number*; US36b's
+asked for a different *file*. This one asks for **a different conversation**,
+and a conversation is a sequence whose later answers exist only because the
+earlier ones chose the option that prompts for them.
+
+Negating `choice == "1"` at iteration 3 does not edit an answer; it replaces a
+branch of the session, because the path prompt that followed has no meaning
+under the new choice. **Three kinds of solver output across the project** — a
+tuple of integers, a document, a dialogue. The technique never changed; what
+counts as an input did.
+
+A consequence the suite pins: `"5"` typed after option 1 is a *path*, not a
+quit, and the tool answers `Cannot read file: 5`. Appending answers to a
+session does not append leaves to a walk.
+
+### 10. Finding 7 — the refused negation proves nothing is dead, for once
+
+At iteration 9 the answers are exhausted and `run` returns. Negating that asks
+for a session in which the answers are never exhausted and the person never
+quits — satisfiable in the world, and not by any finite input.
+
+So the negation is refused, and **unlike the project's other refused negations
+the refusal does not prove anything unreachable.** The path is reachable; it is
+not reachable by any terminating test. It is the clearest limit of the technique
+the project found: concolic execution explores what a finite input can reach,
+and the one thing a menu must do — keep going until told to stop — is exactly
+what a finite input cannot demonstrate. The property is checked in the
+black-box random suite as its contrapositive, "every finite session
+terminates", which is the best a test can do.
+
+### 11. Finding 8 — the empty history is reachable only first
+
+Reviewing a file and then asking for the history shows the review just saved.
+Asking first shows "no reviews yet", and **no session that begins with a review
+can reach that message**, because the save happens before control returns to the
+menu. It survives a *failed* review, because a failure stores nothing.
+
+The walk found it by negating "reports is empty" the wrong way round and having
+to reorder the session — the only reordering in thirteen iterations. The
+practical reading: the demo script has to show a first run before anything else,
+or it cannot show one at all.
+
+### 12. A note on the date
+
+This section and its three suites were written on **Saturday 19 December**, a
+day after the sprint calendar's day 9. The story's commits 1 and 2 are dated 16
+and 17 December; the white-box work for 18 December was not done, and nothing
+was written that day.
+
+It is recorded here rather than backdated. Commit 1 *was* dated to the 16th when
+it was committed on the 17th, because the work existed on the 16th and only the
+command had not been run — the date recorded when the work happened. Nothing
+existed for the 18th, so dating this to the 18th would record work that was not
+done. The difference between the two cases is the whole of the argument, and
+the retrospective on 20 December is the place to decide whether the distinction
+is one the team wants to keep drawing.
+
+### 13. Coverage
+
+| Measure | Value |
+|---|---|
+| Decisions | 16 own, 5 inlined |
+| Loops | 4: two constant at 7, two bounded at `k = 2`, **one unbounded** |
+| Is `k = 2` necessary? | **Yes, for the outer loop** — state crosses iterations |
+| Feasible leaves per iteration | **7 of 7** |
+| Dead branches found | **2** — `validate`'s type and `bool` guards |
+| Refused negations | **1** — and the only one in the project that proves nothing dead |
+| Hard oracles available | **1** — the history file parses back |
+| Exploration shape | chain — the third and last shape the project found |
+| Concolic iterations | 13, **no backtracking** |
+| Black-box tests | 42 |
+| White-box tests | 65 |
+| Statement coverage of `cli/menu.py` | 100% |
+
+**This completes Saaket's nine functions**: US11, US19, US21, US22, US23, US24,
+US26, US38 and US39 — the first member of the four to finish all nine, and the
+first evidence that the 6 December re-cut left a member's individual
+requirement intact.

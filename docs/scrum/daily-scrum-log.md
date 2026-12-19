@@ -2631,3 +2631,214 @@ and the burndown, and the issue list was the one place nobody updated.
 - Impediments: none. US34's `line is None` guard is proved dead through this
   caller — the project's third dead branch, and the first proved from a
   postcondition rather than from an unsatisfiable system
+
+## 2026-12-16 (Sprint 3, day 7)
+
+### Cycle 3 opens with the last story in the backlog
+
+**US39 `run()`, 5 points, Saaket** — the text menu, and the only interactive
+code in the project. Forty-one black-box tests written and observed failing on
+`ModuleNotFoundError: No module named 'cli.menu'`: 25 in equivalence
+partitioning, 16 in random testing.
+
+Nothing merged, so the 0/100 rule pays nothing: **5 points remain against an
+ideal of 16.5**, 11.5 ahead.
+
+### Three decisions the plan did not make
+
+The implementation plan names `cli/menu.py` and specifies almost nothing about
+it, so three things were settled in the tests before any code existed.
+
+**The console is a parameter.** `run(read=input, write=print, history_path=…)`
+defaults to the real pair, so `main.main()` calls `run()` with nothing and the
+tests pass a scripted list. The plan's draft tests assumed `capsys` and a
+monkeypatched `stdin`; the deciding argument against it is that **`run` is the
+only function in this project that cannot be called twice with the same
+arguments and behave the same way** unless its input is one of those arguments,
+and every suite in the repository relies on that property.
+
+`print` therefore appears exactly once in the codebase, as a default argument.
+
+**`handle_review_choice` returns text and never raises.** `review_file` raises
+`OSError` for a path that is not there, which is right for a library and wrong
+for a menu — a typo should cost a line of output, not the session. This
+function is the boundary between the two conventions and the only place in the
+project that turns an exception into a sentence.
+
+**`apply_threshold_change` takes the value as typed text and returns a bool.**
+Converting it is part of judging it: `"abc"`, `"4.5"`, `"1e3"`, `"0x10"`, `"+"`
+and `""` all have to be refused without raising. The sharpest invariant in the
+random suite is that **no sequence of menu input can produce a configuration
+`Thresholds.validate` would reject**, which is the property that fails if the
+menu ever writes a value before judging it.
+
+### Two things raised and not settled
+
+**Issue #68 is assigned to Gunjan with label `m1`**, although the sprint backlog
+assigns US39 to Saaket and the capacity table gives him three stories and 13
+points. Created from an assignment that was not checked against the backlog.
+The implementation plan files the menu's tests under Harshita, which is a third
+answer; the backlog is the sprint commitment and the work follows it.
+
+**Three members have no story this cycle.** All 5 remaining points are
+Saaket's, so Gunjan, Kasam and Harshita have nothing assigned for 16–18
+December. Raised for the review on 20 December.
+
+### Stand-up
+
+**Saaket**
+- Since yesterday: US39 — failing tests in both black-box packages, observed
+  failing. 41 tests over a menu whose console is a parameter
+- Tomorrow: the implementation, and `main` wired to it
+- Impediments: none
+
+**Gunjan, Kasam, Harshita**
+- No story this cycle. Available for review and for the hardening items raised
+  at cycle 2's close
+- Impediments: none, but the idle capacity is a planning question for the
+  review rather than a daily one
+
+## 2026-12-17 (Sprint 3, day 8)
+
+### `python main.py` is a program
+
+`cli/menu.py` implemented and `main.main()` wired to `run()`. All 41 of
+yesterday's tests pass on the first run against the implementation, and the
+suite is at **1932 tests with 747 statements at 100%** — up from 657, the
+largest single-commit growth in the runtime this sprint.
+
+Driven by hand through all five options: the thresholds listed, `0` refused for
+`param_limit`, `nesting_limit` accepted at 2, a file reviewed, the same file
+reviewed twice to produce `Compared with the last review: UNCHANGED`, a missing
+path answered with `Cannot read file:` and no end to the session, and EOF
+exiting without a traceback.
+
+Nothing merged, so **5 points still remain against an ideal of 11.0**.
+
+### The coverage gate found a missing partition
+
+The implementation landed at 99%: one uncovered line, the `return` taken when
+the input ends **while the person is being asked for a new threshold value**.
+R10 covered the stream ending at the menu, which is a different equivalence
+class from it ending part-way through an option.
+
+One partition added at commit 2, covering all three mid-option prompts, and
+recorded in the commit message — the same situation as US09's three partitions
+on 9 December, and the second time this sprint that the coverage gate has found
+a black-box case the partitioning missed rather than a line of untested code.
+
+### A disagreement between two layers, recorded rather than fixed
+
+`int()` accepts digits outside ASCII, so a threshold typed as an Arabic-Indic
+numeral is accepted and stored as the integer it denotes. US34's `_is_count`
+deliberately refuses exactly those characters when reading a stored line,
+because `str.isdigit()` is true for characters `int()` would reject and a
+history must never crash on its own file.
+
+The two are not inconsistent in effect — a value accepted here is written by
+`str()` as ASCII and read back without complaint — but **the two layers disagree
+about what a digit is**, and that is worth knowing before anyone compares them.
+
+### Stand-up
+
+**Saaket**
+- Since yesterday: US39 implemented, `main` wired, all five options driven by
+  hand. One equivalence partition added to close a 99% coverage gap
+- Tomorrow: the three white-box suites and the symbolic section
+- Impediments: none
+
+**Gunjan, Kasam, Harshita**
+- Reviewing; no story this cycle
+- Impediments: none
+
+## 2026-12-18 (Sprint 3, day 9)
+
+### No work was done, and no stand-up was held
+
+US39's white-box suites and symbolic section were not written. **5 points
+remain against an ideal of 5.5**, so the sprint is level with the line for the
+first time since day 3 — not through overrun but through a day of nothing.
+
+Recorded as it happened rather than back-filled. The work was written on
+Saturday 19 December and is dated there; it was not backdated to today, because
+nothing existed today to date. The contrast with day 7 — whose commit was run a
+day late but whose work existed, and which is dated 16 December accordingly —
+is the whole of the team's dating rule, and it is settled in the retrospective.
+
+Capacity was not the constraint: the sprint was 11 points ahead of the line
+yesterday and the remaining work was one session. **The project's work is driven
+by a daily session, and a day without a session produces nothing.** Second
+missed day of the sprint, and the second item for the retrospective about
+attention rather than effort.
+
+## 2026-12-19 (Sprint 3, recovery session and close)
+
+### US39 closes the sprint at 55 of 55
+
+Commit 3 on `feature/ssl21-us39-run`: **65 white-box tests** across branch
+coverage, symbolic execution and concolic testing, and the ninth section of
+Saaket's symbolic-execution document. PR `#73` reviewed by Harshita and merged.
+
+**Sprint 3 is complete: 55 of 55 points, nothing carried.** The suite stands at
+**1997 tests**, up from 1305 at the end of Sprint 2, with 747 statements at
+100% statement coverage.
+
+### Three findings from the last story
+
+**The first function in the project whose termination is a property of its
+input.** Every loop analysed in thirty-two stories runs over a sequence already
+in memory and terminates because that sequence is finite — a fact about the
+program. `while True:` terminates because the person quits or the answers run
+out, and the obligation is discharged differently: every path through the body
+either returns or consumes an answer, so n answers give at most n + 1
+iterations. For an infinite sequence it does not terminate, **and that is the
+specification** — a menu that stopped on its own would be a menu with a bug.
+
+**Two more dead branches, of the kind US36b introduced.**
+`Thresholds.validate` refuses a value that is not an `int` and refuses a `bool`
+specifically, and neither guard is reachable through the menu, because the value
+comes from `int()` whose postcondition forbids both. That makes five dead
+branches in the project, in two kinds — two proved from an unsatisfiable system
+and three from a callee's postcondition.
+
+**The one refused negation that proves nothing is dead.** Negating "the answers
+are exhausted" asks for a session that never ends, which is satisfiable by a
+person and by no finite test. Unlike US13's, US09's and US36b's refusals, this
+one does not establish unreachability — the path is reachable, just not by any
+terminating input. It is the clearest limit of the technique the project found,
+and the property is checked in the black-box suite as its contrapositive.
+
+### Saaket is the first member to finish nine functions
+
+US39 is the ninth section in his document: US11, US19, US21, US22, US23, US24,
+US26, US38 and US39. **The other three are at eight each**, and the 35 points
+dropped on 6 December were US25 and six COULD stories — the ninth stories of
+exactly those three members. Saaket kept his because US39 was added at the same
+review.
+
+Raised at the review held immediately after this session, and it is the most
+consequential item carried out of it.
+
+### Stand-up
+
+**Saaket**
+- Since Thursday: US39's three white-box suites and the symbolic section. PR
+  `#73` merged. Nine of nine functions complete
+- Next: the hardening items, and the report
+- Impediments: none
+
+**Harshita**
+- Since Thursday: reviewed US39 and merged it
+- Next: the CMMI audit's Sprint 3 figures, which now exist
+- Impediments: none
+
+**Gunjan**
+- Since Thursday: nothing committed. Day 9 was lost
+- Next: Defects 10–12 in the README, and scoping the `classify_line` fix
+- Impediments: none. The missed day is a retrospective item, not an impediment
+
+**Kasam**
+- Since Thursday: nothing committed
+- Next: deciding whether the continuation-line nesting fault is fixed or
+  documented
+- Impediments: none

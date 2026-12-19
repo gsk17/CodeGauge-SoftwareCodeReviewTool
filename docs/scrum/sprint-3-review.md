@@ -1,57 +1,232 @@
 # Sprint 3 Review
 
-**Date:** `<the last day of the sprint>`
-**Attending:** Gunjan, Kasam, Saaket, Harshita
+**Sprint:** Mon 7 Dec – Sun 20 Dec 2026
+**Held:** Saturday 19 December 2026, brought forward one day because all 55
+points had merged
+**Present:** Gunjan (gsk17), Kasam (khm12), Saaket (ssl21), Harshita (hcg22)
 
-The sprint review inspects the **increment**: what was actually built, demonstrated
-against the Definition of Done. It is not a status meeting - a story is either
-demonstrated working or it is not Done.
+**Committed 55 points across 9 stories. Closed 55. Carried nothing.**
 
 ## 1. Sprint goal
 
-> `<paste the goal from sprint-3-backlog.md>`
+> A reviewer can run the tool, point it at a Python file, read the findings, and
+> have the review saved and read back after a restart.
 
-Met in full / met in part / not met: `<which, and why>`
+**Met in full**, and checked clause by clause against the running program rather
+than against the backlog:
+
+| Clause | Demonstrated by |
+|---|---|
+| run the tool | `python main.py` prints the five-option menu — US39 |
+| point it at a Python file | option 1 takes a path and reviews it — US37 |
+| read the findings | the report renders with functions, issues and a score — US38 |
+| have the review saved | `reviews.dat` gains the review on success — US36a |
+| and read back after a restart | a second process shows it under option 3 — US36b |
+
+That is the first sprint goal in three to be met in the sense the goal was
+written. **Sprint 2 delivered 63 of 63 points and met its goal only in part**,
+because the goal described capabilities that had been Sprint 3 stories since
+Sprint 0 and no tracked measure noticed. The fix agreed at that review — check
+the goal against the committed stories on the planning day — is what made the
+difference, and it cost one paragraph in the backlog.
 
 ## 2. Increment demonstrated
 
-Run the tests and the tool in front of the team. For each story, state the function
-and show its tests passing.
+A live session was driven through all five options: the thresholds listed, a
+threshold refused (`0`) and one accepted (`nesting_limit = 2`), a file reviewed,
+the same file reviewed again, the history shown, and the program quit. A
+separate run of the process then showed the history from the first.
 
-| ID | Owner | Done? | Demonstrated | Notes |
-|---|---|---|---|---|
-| | | | | |
+| Option | Behaviour |
+|---|---|
+| 1 Review a file | a full report, or `Cannot read file: …` for a bad path, without ending the session |
+| 2 Change a threshold | `nesting_limit is now 2`, or `Rejected: '0' is not a usable value for 'nesting_limit'` |
+| 3 Show the review history | `History: 2 reviews, 0 unreadable lines.` and a line each |
+| 4 Show the current thresholds | all seven names and values |
+| 5 Quit | `Goodbye.` |
 
-## 3. Stories not Done
+`python main.py` is a working program for the first time. Before this sprint it
+printed a banner.
 
-| ID | Owner | Points | What is missing | Carried to |
-|---|---|---|---|---|
-| | | | | |
+## 3. Stories Done
 
-Points for a carried story are earned in the sprint it closes in, not this one.
+| Cycle | Stories | Points | Merged |
+|---|---|---|---|
+| 1 | US09 `scan_file`, US15 `function_length_rating`, US24 `rule_line_length`, US36a `save_review` | 26 | 10 Dec, PRs #62–#65 |
+| 2 | US37 `review_file`, US18 `complexity_rating`, US38 `format_report`, US36b `load_history` | 24 | 15 Dec, PRs #69–#72 |
+| 3 | US39 `run()` | 5 | 19 Dec, PR #73 |
+
+Every story met the Definition of Done: three commits in TDD order, author
+equal to committer, black-box tests before the implementation, white-box and
+symbolic analysis after, 100% statement coverage, a reviewer from the rotation,
+and an issue closed by the pull request.
+
+**Nothing was carried out of the sprint.**
 
 ## 4. Measurement
 
-| Measure | Value | How it was obtained |
+| Measure | Sprint 1 | Sprint 2 | Sprint 3 |
+|---|---|---|---|
+| Committed | 56 | 63 | 55 |
+| Completed | 56 | 63 | **55** |
+| Carried | 0 | 0 | **0** |
+| Velocity | 56 | 63 | **55** |
+| Tests at close | 725 | 1305 | **1997** |
+| Statements under test | — | 401 | **747** |
+| Statement coverage | 100% | 100% | **100%** |
+
+**692 tests were added this sprint** — more than the whole suite at the end of
+Sprint 1 — against 346 further statements.
+
+### Earned value cannot be reported for this sprint, and that is an action
+
+`docs/measurement/time-log.md` has **no actual hours for any of the nine
+stories**, and its Sprint 3 table still lists the pre-re-cut 77-point scope with
+seven stories that were dropped on 6 December. So Actual Cost does not exist,
+and **CPI and SPI cannot be computed**.
+
+Points, tests, coverage and defects are all facts the repository proves. Hours
+are the team's own records and nobody else's, so they are not estimated here and
+will not be. The actions are in §8.
+
+What can be said without hours: the sprint was forecast at **77.4 hours against
+80 of capacity**, and the forecast was built from Sprint 2's finding that
+novelty rather than size drives cost — six of nine stories were firsts, 34 of
+55 points. Whether that forecast held is the first thing to check once the
+hours are in, because it is the first forecast this project made from its own
+measurements rather than from a rate assumed at Sprint 0.
+
+## 5. The headline finding: the tool fails its own review
+
+US37's concolic walk was seeded with a file from this repository rather than a
+constructed input — the first time in three sprints that happened. It answers a
+question no constructed seed can: **does the tool stay quiet on its own code?**
+
+It does not. `core/line_metrics.py` — 74 lines, two small validated functions,
+documented at length — scores **59, grade C**, and all four of its issues are
+false.
+
+| Reported | Reality | Cause |
 |---|---|---|
-| Committed points | | sprint-3-backlog.md |
-| Completed points (velocity) | | closed issues |
-| Carried over | | |
-| Tests passing | | `python -m pytest -v` |
-| Statement coverage | | `python -m coverage report -m` |
-| PV / EV / AC | | docs/measurement/evm.md |
-| CPI / SPI | | docs/measurement/evm.md |
+| comment ratio 1% | one of the best-documented files in the repository | docstrings are classified as code |
+| cyclomatic complexity 14 | two `if` statements, real complexity 3 | English *and* / *or* inside docstrings counted as boolean operators |
+| nesting depth 6, twice | nothing nested deeper than two | a continuation line aligned under an opening parenthesis |
 
-Burndown for the sprint: `python docs/measurement/scripts/burndown.py 3`
+The third was **predicted in writing**. `depth_from_indent`'s own docstring, from
+Sprint 1, says *"a continuation line, a hand-aligned argument list or a file
+mixing conventions all produce widths that are not whole levels"*. US03 recorded
+the hazard, US09 wired a measurement to it, and nothing between them noticed,
+because no test before this one measured a file written in the project's own
+house style.
 
-## 5. Increment tagged
+**Every stage of the pipeline satisfies its own contract, and the tool still
+mis-measures ordinary Python.** Thirty-three functions, 1997 tests and 100%
+coverage did not catch it; one real file did.
 
-```bash
-git tag -a v0.3.0 -m "Sprint 3 increment"
-git push origin v0.3.0
-```
+That is the strongest argument this project has for integration-level testing,
+and it is the finding the report should lead with. It is also the clearest
+statement of what coverage does not mean: the three faulty lines were covered,
+repeatedly, from the first sprint.
 
-## 6. Board screenshot
+**They are recorded as defects and deliberately not fixed in this sprint.** The
+root cause of the first two is `classify_line`, Sprint 1 code with seven suites
+of its own; a change there moves numbers in every downstream story. See §8.
 
-Saved to `docs/measurement/board-sprint3.png`, showing the stories in this sprint,
-their owners, and their start and end dates.
+## 6. What the white-box work produced beyond the stories
+
+### Two results that no single module could state
+
+**A file with one function can never score 0.** At most `5n + 1` issues are
+possible — five per-function rules and one per file — each costing at most 15,
+so a one-function file floors at exactly **10**. `score_from_issues`' zero floor
+is unreachable through the pipeline until a second function exists. The bound
+needs the rule count, the weight and the record structure together, and US37's
+concolic walk reached it independently by failing to satisfy a negation and
+having to add a function.
+
+**The critical cap binds in a window 15 points wide** — exactly three criticals
+on an otherwise nearly clean file. The decision US29's docstring spends twenty
+lines defending is correct and governs a narrow range, and both halves of that
+are now written down.
+
+### Five dead branches, in two kinds
+
+| Kind | Stories | Proof |
+|---|---|---|
+| arithmetic — no integer satisfies it | US13, US09 | an unsatisfiable system |
+| type — no value of that shape exists | US36b, US39 ×2 | a callee's postcondition |
+
+The second kind was discovered this sprint and is cheaper to prove.
+
+### Three exploration shapes, from one procedure
+
+Chain (the six rules, US39), cube walked as a Gray code (US18, US38), and
+accumulation (US37). **The shape tracked the program every time and never the
+technique** — the most useful general thing this project learned from applying
+four techniques to thirty-three functions.
+
+### Two invariants proved by reading control flow rather than by solving
+
+US38's output is always `8 + records + issues` lines; US36b accounts for every
+line of a history exactly once. Neither is a property of any path. Two in one
+cycle after none in two sprints: **the measurement stories had witnesses, the
+orchestration stories have invariants.**
+
+## 7. Individual completion — three members are one function short
+
+The individual mark requires each member to cover **nine functions**. Counting
+the sections in each member's symbolic-execution document, which is the
+evidence:
+
+| Member | Functions complete | Missing |
+|---|---|---|
+| Saaket (ssl21) | **9 of 9** | — |
+| Gunjan (gsk17) | 8 of 9 | one |
+| Kasam (khm12) | 8 of 9 | one |
+| Harshita (hcg22) | 8 of 9 | one, and see below |
+
+**Saaket is the first member to finish**, and the only one whose ninth function
+survived the 6 December re-cut — US39 was added at that review, which is
+precisely where the other three lost theirs. The 35 points dropped were US25
+and six COULD stories, and those were the ninth stories of the other three
+members.
+
+**Harshita's count depends on a judgement**: US36 was split into US36a and
+US36b, so she has eight sections but arguably seven stories. If a marker counts
+US36 as one story she is two short rather than one.
+
+This is the most consequential thing in the review and it was not visible in any
+tracked measure — the burndown tracks points, the backlog tracks stories per
+sprint, and neither tracks functions per member against the requirement. §8
+carries the action.
+
+## 8. Items carried out of this review
+
+| # | Item | Owner | By |
+|---|---|---|---|
+| 1 | Record the three defects as Defects 10–12 in `README.md`, with cause and scope | Gunjan | 21 Dec |
+| 2 | Scope the `classify_line` fix: docstrings as comments, and prose excluded from boolean-operator counting. Estimate the blast radius across the seven suites before agreeing it | Gunjan | hardening week |
+| 3 | Decide whether the continuation-line nesting fault is fixed or documented as a known limitation | Kasam | hardening week |
+| 4 | Enter actual hours for all nine Sprint 3 stories, and replace the stale 77-point table | all four | 21 Dec |
+| 5 | Answer the `time-full.md` provenance question, open since 11 December, so Actual Cost has one defensible source | all four | 21 Dec |
+| 6 | Decide how each of the three members reaches nine functions: a dropped story reinstated, or a defect fix counted | all four | 21 Dec |
+| 7 | Correct issue #68, still assigned to `gsk17` with label `m1` although US39 is Saaket's | Gunjan | 20 Dec |
+| 8 | Add a ceiling to `Thresholds.validate`: `comment_ratio_min = 150` is accepted and satisfiable by no file | Saaket | hardening week |
+| 9 | Replace the fabricated Sprint 3 data in `docs/cmmi/level2-audit.md:124` with the real figures, which now exist | Harshita | hardening week |
+| 10 | Track `docs/design/plans/2026-11-04-code-review-tool.md`, and correct its calendar to agree with `scripts/stories.tsv` | Gunjan | hardening week |
+
+## 9. Increment
+
+`main` at `9dfdb5e`, 1997 tests passing, 747 statements at 100% statement
+coverage, nine pull requests merged this sprint as merge commits with the
+three-commit history intact behind each.
+
+**The product backlog is complete as re-cut.** Thirty-three functions exist
+across `core/`, `cli/` and `model/`; nothing in the committed scope of any of
+the three sprints is unfinished.
+
+## 10. What remains before submission
+
+The report (≤5000 words) and the video, scheduled 28 December – 3 January, plus
+the hardening items above. The `README.md` collaborator placeholder at line 67
+is still unfilled and is the cheapest marking criterion in the project to lose.

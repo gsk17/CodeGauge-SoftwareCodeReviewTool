@@ -86,10 +86,11 @@ was never run against it.
 | 4 | Fri 11 Dec | 33.0 | 29 | 0 | cycle 2 opens - US37, US18, US38, US36b started, 24 points; nothing merged, so the 0/100 rule pays nothing and the margin narrows from 9.5 to 4.0 ahead |
 | 5 | Mon 14 Dec | 27.5 | 29 | 0 | commit 2 - the four implementations; nothing merged, so the 0/100 rule pays nothing and the margin goes from 4.0 ahead to 1.5 behind. A PowerShell append wrote `core/complexity.py` as UTF-16; rebuilt as UTF-8 and the commit amended before any push |
 | 6 | Tue 15 Dec | 22.0 | **5** | 24 | cycle 2 closes - US18, US38, US36b and US37 merged as `#69` to `#72`. **17.0 points ahead of the line**, with only US39 left. Suite at 1890 tests, 657 statements at 100%. Three defects found by reviewing a real file through the finished pipeline |
-| 7 | Wed 16 Dec | 16.5 | _ | _ | |
-| 8 | Thu 17 Dec | 11.0 | _ | _ | |
-| 9 | Fri 18 Dec | 5.5 | _ | _ | |
-| 10 | Sun 20 Dec | 0.0 | _ | _ | sprint review and retrospective |
+| 7 | Wed 16 Dec | 16.5 | 5 | 0 | cycle 3 opens - US39 `run()`, the last story; 41 black-box tests observed failing. Nothing merged, so the 0/100 rule pays nothing and the margin is 11.5 ahead |
+| 8 | Thu 17 Dec | 11.0 | 5 | 0 | commit 2 - the menu, and `main` wired to it. `python main.py` is a working program for the first time; suite at 1932, runtime from 657 to 747 statements at 100%. The coverage gate found a missing equivalence partition at 99% |
+| 9 | Fri 18 Dec | 5.5 | 5 | 0 | **no work done and no stand-up held.** US39's white-box suites were written on Saturday 19 December instead, and are dated there rather than backdated - nothing existed today to date. Level with the line for the first time since day 3 |
+| - | Sat 19 Dec | - | **0** | 5 | recovery session: commit 3, 65 white-box tests and the ninth symbolic section, PR `#73` merged. **Sprint complete at 55 of 55**; suite at 1997 tests, 747 statements at 100% |
+| 10 | Sun 20 Dec | 0.0 | 0 | 0 | sprint review and retrospective, held a day early on 19 December because all 55 points had merged |
 
 ## 5. Velocity
 
@@ -100,19 +101,41 @@ closes in, not the one it started in.
 | Sprint | Committed | Completed | Carried over | Velocity |
 |---|---|---|---|---|
 | 1 | 56 | **56** | **0** | **56** |
-| 2 | 63 | _ | _ | _ |
-| 3 | 65 | _ | _ | _ |
-| **Average** | **65** | **_** | | **_** |
+| 2 | 63 | **63** | **0** | **63** |
+| 3 | 55 | **55** | **0** | **55** |
+| **Average** | **58** | **58** | | **58** |
+
+**Three sprints, three delivered in full, average velocity 58 with an 8%
+spread.** Sprint 3's committed figure was 65 in this table until the sprint
+closed; it was never 65. The scope was 77 at Sprint 0 and re-cut to 55 at the
+Sprint 2 review on 6 December, and 65 was a drafting error that survived
+because nothing recomputed the row.
 
 **Per-member completion**, which is the figure the individual marks depend on — every member
 must finish all nine of their stories:
 
-| Member | Sprint 1 | Sprint 2 | Sprint 3 | Total (target 48) |
-|---|---|---|---|---|
-| Gunjan (M1, scanner) | **9/9** | **11/11** | /26 | 20/46 |
-| Kasam (M2, complexity) | **13/13** | **18/18** | /24 | 31/55 |
-| Saaket (M3, rules) | **18/18** | **13/13** | /16 | 31/47 |
-| Harshita (M4, scoring) | **16/16** | **21/21** | /11 | 37/48 |
+| Member | Sprint 1 | Sprint 2 | Sprint 3 | Points delivered | Functions |
+|---|---|---|---|---|---|
+| Gunjan (M1, scanner) | **9/9** | **11/11** | **13/13** | **33** | 8 of 9 |
+| Kasam (M2, complexity) | **13/13** | **18/18** | **16/16** | **47** | 8 of 9 |
+| Saaket (M3, rules) | **18/18** | **13/13** | **13/13** | **44** | **9 of 9** |
+| Harshita (M4, scoring) | **16/16** | **21/21** | **13/13** | **50** | 8 of 9 |
+
+**The Sprint 3 denominators in this table used to sum to 77**, the scope before
+the 6 December re-cut, so the column measured each member against stories that
+had been dropped. They are now the scope each member actually committed to and
+delivered, and all four delivered it in full.
+
+**Points are not the individual measure; functions are.** The individual mark
+needs nine functions covered per member, and the count above comes from the
+sections in each member's `docs/symbolic/` document, which is the evidence a
+marker reads. Saaket is complete at nine. The other three are at eight, because
+the 35 points dropped on 6 December - US25 and six COULD stories - were their
+ninth stories, while Saaket's ninth, US39, was added at the same review.
+Harshita's eight includes US36a and US36b, which is one story split in two; a
+marker counting US36 once would read seven.
+
+Carried to the review as the most consequential item in it.
 
 ## 6. Plotting the charts for the report and the video
 

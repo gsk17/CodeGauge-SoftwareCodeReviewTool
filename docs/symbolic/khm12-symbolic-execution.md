@@ -1564,3 +1564,167 @@ no bands.
 | Black-box tests | 30 |
 | White-box tests | 38 |
 | Statement coverage of `core/complexity.py` | 100% |
+
+## US16 — `core.complexity.maintainability_index(cc, loc, comment_ratio_percent)`
+
+Written 20 December 2026, after the Sprint 3 close. Owner: Kasam (khm12),
+8 points.
+
+**Reinstated from the product backlog**, as Kasam's ninth function.
+`FunctionRecord.maintainability` has carried the field since Sprint 0.
+
+### 1. The function, with branches labelled
+
+```python
+def maintainability_index(cc, loc, comment_ratio_percent):
+    for name, value in (("cc", cc), ("loc", loc), ("comment_ratio_percent", …)):
+        if value < 0: raise ValueError(...)          # b1, b2, b3
+    if comment_ratio_percent > 100: raise ValueError(...)   # b4
+    index = 100 - 2*cc - loc // 5 + comment_ratio_percent // 2
+    if index > 100: return 100                       # b5
+    if index < 0:   return 0                         # b6
+    return index
+```
+
+**The first function in this module that weighs rather than counts.** Every
+other one answers a single question about a single measurement; this trades
+three against each other, with the trade in the coefficients where a reader can
+see it.
+
+### 2. Symbolic inputs and the tree
+
+Three symbolic integers — C, N, R — and `I = 100 - 2C - N//5 + R//2`.
+
+| Path | Condition | Witness | Returns |
+|---|---|---|---|
+| P1 | `C < 0` | `(-1, 10, 10)` | ValueError, cc |
+| P2 | `C >= 0, N < 0` | `(5, -1, 10)` | ValueError, loc |
+| P3 | `C,N >= 0, R < 0` | `(5, 10, -1)` | ValueError, ratio |
+| P4 | valid, `R > 100` | `(5, 10, 101)` | ValueError, ratio |
+| P5 | valid, `I > 100` | `(1, 5, 20)` | 100 |
+| P6 | valid, `I < 0` | `(60, 200, 0)` | 0 |
+| P7 | valid, `0 <= I <= 100` | `(5, 50, 20)` | 90 |
+
+**Seven leaves, seven feasible.** No callee, so nothing is dead.
+
+The validation loop iterates over a literal tuple of three pairs, so its trip
+count is constant at 3 and no bound has to be chosen — the second function in
+this module with that property, after US18. The project's `k = 2` convention
+has now been met nine times and genuinely not applied twice, both in
+`core/complexity.py`.
+
+### 3. Finding 1 — the clamps are reachable from disjoint regions of very different size
+
+P5 needs `R//2 > 2C + N//5`, and the credit is capped at 50, so
+
+    2C + N//5 < 50   =>   C <= 24
+
+**A function with 25 or more decision points can never be clamped high**,
+however well documented. At exactly 25 with no length and full documentation
+the raw value is exactly 100, which takes neither clamp.
+
+P6 needs `2C + N//5 - R//2 > 100`, which has no upper bound in C or N at all.
+
+| Leaf | Requires | Smallest witness |
+|---|---|---|
+| P5 | `2C + N//5 < R//2 <= 50` | `(0, 0, 2)` — raw 101 |
+| P6 | `2C + N//5 > 100 + R//2` | `(51, 0, 0)` — raw -2 |
+
+So the high clamp sits in a bounded corner and the low clamp in an unbounded
+one. **The asymmetry is the formula's opinion made arithmetic**: documentation
+earns at most 50 points, complexity costs without limit. That is the single
+view this function holds, and it is why it is a story rather than a line of
+arithmetic in a report.
+
+### 4. Finding 2 — the collapse is measurable, and it bounds what the index can detect
+
+Over `C` in 0..60, `N` in 0..400 and `R` in 0..100 there are **2,470,561
+inputs and 101 possible outputs**. Two mechanisms do it: the clamps, which map
+unbounded regions onto 0 and 100, and the two floors.
+
+`N//5` makes five consecutive lengths indistinguishable; `R//2` makes two
+consecutive ratios indistinguishable. So:
+
+- the smallest change in `loc` that can move the index is **5 lines**;
+- the smallest change in the comment ratio is **2 percentage points**;
+- the smallest change in `cc` is **1 decision**, and it always moves it by 2.
+
+**That is a statement about what the measure cannot see**, and it belongs
+beside any report that quotes the index. A reader comparing two functions whose
+lengths differ by four lines learns nothing from this number, and the function
+is right not to pretend otherwise.
+
+### 5. Finding 3 — monotonicity is proved, not sampled
+
+`I` is linear in each argument with coefficients −2, −1/5 and +1/2, and both
+clamps are monotone, so the composition is monotone in each argument. That is
+the whole proof and it covers every input.
+
+The random suite samples it over ranges; the argument settles it. Second
+function in the project where the symbolic analysis proves what the random
+suite samples, after US18's scale invariance — and both are properties **a
+reader assumes without being told.** An index not monotone in complexity would
+be worse than no index: actively misleading in the one comparison people make
+with it.
+
+### 6. The concolic walk
+
+Seeded with `(5, 50, 20)` — a moderately complex fifty-line function a fifth
+documented.
+
+| It. | Input | Path | Negated | Next |
+|---|---|---|---|---|
+| 1 | `(5, 50, 20)` | P7 | `0 <= I` | `(60, 200, 0)` |
+| 2 | `(60, 200, 0)` | P6 | `I > 100` is false | `(1, 5, 20)` |
+| 3 | `(1, 5, 20)` | P5 | `R <= 100` | `(1, 5, 101)` |
+| 4 | `(1, 5, 101)` | P4 | `R >= 0` | `(1, 5, -1)` |
+| 5 | `(1, 5, -1)` | P3 | `N >= 0` | `(1, -1, 20)` |
+| 6 | `(1, -1, 20)` | P2 | `C >= 0` | `(-1, 5, 20)` |
+| 7 | `(-1, 5, 20)` | P1 | none | — |
+
+Seven iterations, seven paths, no backtracking, no refused negation.
+
+**The chain is the same shape as US06's and the steps cost differently.** In a
+rule's chain, negating a decision means taking the other side of a comparison.
+Here the three leaves that matter are regions of one linear expression, so
+negating means finding inputs that make `100 − 2C − N//5 + R//2` cross a
+boundary — arithmetic rather than a flipped flag. Three shapes of walk in the
+project, and this is a fourth *kind of step* within one of them.
+
+**Six of the seven steps were mechanical and one needed a solver.** Iterations
+3 to 7 unwind the guards in the inside-out order every walk here has shown.
+That ratio is the honest summary of what the technique costs on a function with
+one expression and four guards, and it is the argument for applying it per
+story rather than per function: the fifth function of a shape tells you nothing
+the first did not.
+
+**No negation asked for a non-integer**, and the reason is that both floors are
+applied to *inputs* rather than to the result. Every boundary is therefore
+crossed by some integer input. A formula flooring its result instead would have
+regions no integer input could reach, and the walk would have refused.
+
+### 7. Finding 4 — nothing calls it
+
+`review_file` completes six fields per record and `maintainability` is not one
+of them, so **US16 is unreachable from `main`** — a dead function rather than a
+dead branch. The same holds for US06 and US32. See US06 §7.
+
+### 8. Coverage
+
+| Measure | Value |
+|---|---|
+| Decisions | 6 |
+| Loops | 1, trip count constant at 3 — **no bound needed** |
+| Feasible paths | **7 of 7** |
+| Dead branches found | 0 |
+| Refused negations | 0 |
+| Input space to output space | 2,470,561 → **101** |
+| Smallest detectable change | 1 decision, 5 lines, 2 percentage points |
+| Concolic iterations | 7, no backtracking |
+| Callers in the runtime | **0** |
+| Black-box tests | 29 |
+| White-box tests | 40 |
+| Statement coverage of `core/complexity.py` | 100% |
+
+**This completes Kasam's nine functions**: US10, US12, US13, US14, US15, US17,
+US18, US20 and US16.

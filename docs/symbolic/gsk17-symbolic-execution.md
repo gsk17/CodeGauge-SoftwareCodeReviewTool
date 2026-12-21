@@ -1789,3 +1789,171 @@ files will ever find it.
 | Black-box tests | 29 |
 | White-box tests | 58 |
 | Statement coverage of `cli/review.py` | 100% |
+
+## US06 — `core.line_metrics.line_length_grade(length, limit)`
+
+Written 20 December 2026, after the Sprint 3 close. Owner: Gunjan (gsk17),
+5 points.
+
+**Reinstated from the product backlog.** The 6 December re-cut dropped it, and
+the Sprint 3 review found that the same re-cut left three members at eight
+functions against an individual requirement of nine. This is Gunjan's ninth.
+
+### 1. The function, with branches labelled
+
+```python
+def line_length_grade(length, limit):
+    if length < 0: raise ValueError(...)          # b1
+    if limit < 1:  raise ValueError(...)          # b2
+    if length <= limit:              return OK          # b3
+    if length <= limit + limit // 2: return LONG        # b4
+    if length < 2 * limit:           return VERY_LONG   # b5
+    return EXTREME
+```
+
+### 2. Symbolic inputs and the tree
+
+Two symbolic integers, V for length and L for limit. No callee.
+
+| Path | Condition | Witness | Returns |
+|---|---|---|---|
+| P1 | `V < 0` | `(-1, 100)` | ValueError, length |
+| P2 | `V >= 0, L < 1` | `(120, 0)` | ValueError, limit |
+| P3 | `V <= L` | `(100, 100)` | OK |
+| P4 | `V > L, V <= L + L//2` | `(101, 100)` | LONG |
+| P5 | `V > L + L//2, V < 2L` | `(180, 100)` | VERY_LONG |
+| P6 | `V >= 2L` | `(200, 100)` | EXTREME |
+
+**Six leaves, six feasible at `L >= 3`.** The third function in the project
+with no infeasible leaf, after US18 and US16 — and all three call nothing,
+which is the same conclusion US18 reached: **infeasibility in this codebase is
+produced by delegation, not by branching.**
+
+### 3. Finding 1 — the first proof of equivalence in the project
+
+The six path conditions are, character for character, the path conditions of
+`classify_severity` with `actual` renamed:
+
+| This function | `classify_severity` | Condition |
+|---|---|---|
+| P3 OK | INFO | `V <= L` |
+| P4 LONG | MINOR | `V <= L + L//2` |
+| P5 VERY_LONG | MAJOR | `V < 2L` |
+| P6 EXTREME | CRITICAL | otherwise |
+
+The trees are **isomorphic** — same shape, same order, four different labels —
+so the symbolic analysis of one is a proof about the other. Every suite asserts
+the correspondence over a bounded range rather than inferring it from the
+source.
+
+**Two functions with the same tree and no shared code stay equal only while
+something checks.** The check costs three tests; without it a divergence
+surfaces at a review where someone has to notice two files disagree. The
+duplication itself is deliberate: `core/line_metrics.py` imports nothing from
+`core/severity.py`, and the two answer different questions — a severity says
+how serious a finding is, a grade says how long a line is. Returning `INFO` for
+a line well inside its limit would put every line in the file into the issue
+vocabulary.
+
+### 4. Finding 2 — the band table, for the fourth time
+
+P4 is infeasible at `L = 1` and P5 at `L` in {1, 2}, because `L // 2`
+truncates.
+
+| limit | reachable grades | feasible leaves |
+|---|---|---|
+| 1 | OK, EXTREME | 4 |
+| 2 | OK, LONG, EXTREME | 5 |
+| 3+ | all four | 6 |
+
+US21, US23 and US24 produced this table from inside `core/rules.py`. **This is
+the first appearance outside it, which settles what it is**: a property of the
+two boundaries `L + L//2` and `2L`, and of nothing else. Four stories, one
+cause, two expressions.
+
+`Thresholds.validate` refuses `line_length_limit = 1`, so the degenerate row is
+unreachable through the menu.
+
+### 5. Finding 3 — scale invariance holds, and not for the obvious reason
+
+US18's verdict is scale-invariant because `C > L` iff `kC > kL`. Here the same
+claim is true and that proof does **not** work, because integer division does
+not commute with multiplication:
+
+| L | k | `k x (L + L//2)` | `kL + (kL)//2` |
+|---|---|---|---|
+| 3 | 3 | 12 | **13** |
+| 5 | 3 | 21 | **22** |
+| 7 | 5 | 50 | **52** |
+
+**The boundary moves**, by `(k - 1) / 2` for odd L and odd k, so the scaled
+band is strictly wider than k copies of the original.
+
+The grade is still never affected. A scaled input is `k * V`, hence a multiple
+of k, and the gap has width `(k - 1) / 2 < k`, so **no multiple of k can land
+in it.** The widened band gains room no scaled input can occupy. Checked
+exhaustively over 59 limits and 24 factors: zero disagreements, with the
+boundary demonstrably moving in the same range.
+
+This is the only property in the project that is true, looks like an earlier
+one, and needs a different argument — the kind of thing a suite of examples
+records as "same as US18" and is right about for the wrong reason.
+
+### 6. The concolic walk
+
+Seeded with `(137, 100)` — deliberately the same seed US24 used.
+
+| It. | Input | Path | Negated | Next |
+|---|---|---|---|---|
+| 1 | `(137, 100)` | P4 | `V <= L + L//2` | `(180, 100)` |
+| 2 | `(180, 100)` | P5 | `V < 2L` | `(200, 100)` |
+| 3 | `(200, 100)` | P6 | `V > L` | `(100, 100)` |
+| 4 | `(100, 100)` | P3 | `L >= 1` | `(100, 0)` |
+| 5 | `(100, 0)` | P2 | `V >= 0` | `(-1, 100)` |
+| 6 | `(-1, 100)` | P1 | none | — |
+
+Six iterations, six paths, no backtracking, no refused negation.
+
+**It is US24's walk exactly** — same seed, same order, same number of steps,
+same leaf at each. The two functions are in different modules, written four
+stories apart, sharing no code. A shared tree could be a coincidence of
+boundaries; a shared *walk* is the same program. This walk produced no new
+information, and that is the honest report: the cheapest outcome of a concolic
+walk is "identical to one already done".
+
+The seed-dependence recurs for the fourth time — a walk seeded with `(2, 1)`
+finds the middle bands infeasible and truthfully reports complete coverage of a
+four-path program. US24 attributed it to `classify_severity`; US06 does not
+call that function and has it anyway, which confirms it belongs to the
+boundaries.
+
+### 7. Finding 4 — the function has no caller
+
+`ReviewReport.longest_line_grade` has existed since Sprint 0 and nothing fills
+it. `review_file` completes six fields per record and this is not one of them,
+so **US06 is unreachable from `main`**: not a dead branch but a dead function.
+
+The same is true of US16 and US32, the other two stories reinstated in this
+cycle. All three were written to fill fields the model has always carried.
+Until something fills them the fields read as defaults, and a marker reading
+the pipeline will reasonably ask what fills them. Six lines in `review_file`
+close it; the review's action list carries the item.
+
+### 8. Coverage
+
+| Measure | Value |
+|---|---|
+| Decisions | 5 |
+| Loops | none |
+| Feasible paths | **6 of 6** at `limit >= 3`; 4 at limit 1 |
+| Dead branches found | 0 |
+| Refused negations | 0 |
+| Equivalence proved | **1** — isomorphic to `classify_severity` |
+| Concolic iterations | 6, no backtracking, identical to US24's walk |
+| Callers in the runtime | **0** |
+| Black-box tests | 29 |
+| White-box tests | 44 |
+| Statement coverage of `core/line_metrics.py` | 100% |
+
+**This completes Gunjan's nine functions**: US01, US02, US03, US04, US07,
+US08, US09, US37 and US06.

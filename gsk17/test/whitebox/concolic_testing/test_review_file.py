@@ -227,7 +227,15 @@ def test_the_cause_docstrings_are_classified_as_code():
     assert classify_line(prose) == "code"
     assert classify_line("    # a real comment") == "comment"
     lines = open(SEED, encoding="utf-8").read().splitlines()
-    assert sum(1 for line in lines if classify_line(line) == "comment") == 1
+    comments = sum(1 for line in lines if classify_line(line) == "comment")
+    code = sum(1 for line in lines if classify_line(line) == "code")
+    # The file is documented at length and almost none of it is seen as such.
+    # Stated as a ratio rather than as a count of `#` lines: the count is
+    # incidental - adding one constant with a `#:` comment changes it - and
+    # the defect is that the measured ratio bears no relation to how well the
+    # file is actually documented.
+    assert code > 60
+    assert comments * 100 // (comments + code) < 10
 
 
 def test_the_cause_prose_counts_as_boolean_operators():

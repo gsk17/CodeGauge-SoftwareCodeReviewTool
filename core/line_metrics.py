@@ -88,3 +88,66 @@ def depth_from_indent(indent_spaces, spaces_per_level=DEFAULT_SPACES_PER_LEVEL):
         raise ValueError("spaces_per_level must be at least 1, got %r"
                          % (spaces_per_level,))
     return indent_spaces // spaces_per_level   # floored, never rounded up
+
+
+#: the four grades a line's length can earn, best first
+LENGTH_GRADE_OK = "OK"
+LENGTH_LONG = "LONG"
+LENGTH_VERY_LONG = "VERY_LONG"
+LENGTH_EXTREME = "EXTREME"
+
+
+def line_length_grade(length, limit):
+    """Grade a line's length against a limit - US06.
+
+    Four bands: at or below the limit is OK, up to half again over is LONG,
+    below twice the limit is VERY_LONG, and twice the limit or beyond is
+    EXTREME.
+
+    **It grades where `rule_line_length` reports.** US24 raises an issue when a
+    line is over its limit and is silent when it is not; this describes the
+    whole spectrum in one word, including the part a rule has to stay quiet
+    about. That is the same division US15 `function_length_rating` has with
+    US21 `rule_length` - a rule reports a fault, a grade describes a
+    measurement - and `ReviewReport.longest_line_grade` has carried the field
+    since Sprint 0 waiting for it.
+
+    **The boundaries are `classify_severity`'s boundaries**, exactly, down to
+    the truncation in `limit // 2`. So this function is that function with four
+    different words, and the black-box suites assert the correspondence over
+    every input rather than leaving a reader to notice it. Two consequences are
+    worth writing down.
+
+    The first is that the two will stay in step only as long as someone checks.
+    If a later story changes one set of bands, the tests fail and whoever is
+    changing it has to decide whether the other should change too - which is
+    the whole value of pinning an accidental equality rather than relying on
+    it.
+
+    The second is that this is **duplication with no shared code**, and it is
+    deliberate. `core/line_metrics.py` depends on nothing in `core/severity.py`
+    and the dependency runs one way by design. More importantly the two answer
+    different questions: a severity says how serious a finding is, and a grade
+    says how long a line is. Returning `INFO` for a line well inside its limit
+    would put every line in the file into the issue vocabulary, which is the
+    confusion US15's docstring refused when it would not let a rule describe a
+    short function.
+
+    **The small-limit degeneracy is inherited with the arithmetic.** At a limit
+    of 1, LONG needs an integer with `1 < length <= 1` and VERY_LONG needs
+    `1 < length < 2`; both bands are empty, and only OK and EXTREME are
+    reachable. `Thresholds.validate` keeps `line_length_limit` at 2 or more, so
+    a configuration reaching the worst of it is already refused, and
+    `reachable_severities` reports the limitation for the severity side.
+    """
+    if length < 0:                         # a character count is never negative
+        raise ValueError("length must not be negative, got %r" % (length,))
+    if limit < 1:                          # as every limit in the project
+        raise ValueError("limit must be at least 1, got %r" % (limit,))
+    if length <= limit:                    # within budget: inclusive, as always
+        return LENGTH_GRADE_OK
+    if length <= limit + limit // 2:       # over, but not by much
+        return LENGTH_LONG
+    if length < 2 * limit:                 # well over
+        return LENGTH_VERY_LONG
+    return LENGTH_EXTREME                  # implicit else: twice the limit or worse

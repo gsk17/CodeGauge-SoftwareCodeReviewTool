@@ -1685,3 +1685,195 @@ prove less**, which is the strongest justification the convention has had.
 | Black-box tests | 27 |
 | White-box tests | 48 |
 | Statement coverage of `core/storage.py` | 100% |
+
+## US32 — `core.history.trend_direction(scores)`
+
+Written 20 December 2026, after the Sprint 3 close. Owner: Harshita (hcg22),
+3 points.
+
+**Reinstated from the product backlog**, as Harshita's ninth function. Of her
+three dropped stories it is the one belonging to the module she already built:
+`compare_scores` (US31) judges two scores, this judges a sequence of them.
+
+### 1. The function, with branches labelled
+
+```python
+def trend_direction(scores):
+    for score in scores:
+        if score < 0 or score > 100: raise ValueError(...)   # b1, compound
+    if not scores:        return NO_DATA                     # b2
+    if len(scores) == 1:  return SINGLE                      # b3
+    first, last = scores[0], scores[-1]
+    if last > first:      return RISING                      # b4
+    if last < first:      return FALLING                     # b5
+    for score in scores[1:-1]:
+        if abs(score - first) > LARGE_CHANGE: return VOLATILE  # b6
+    return FLAT
+```
+
+### 2. Symbolic inputs and the tree
+
+A symbolic sequence S of symbolic integers. Writing n for its length, F for
+S[0], L for S[-1] and M for S[1:-1]:
+
+| Path | Condition | Witness | Returns |
+|---|---|---|---|
+| P1 | some s in S: `s < 0 or s > 100` | `[50, 101]` | ValueError |
+| P2 | all valid, `n = 0` | `[]` | NO_DATA |
+| P3 | all valid, `n = 1` | `[62]` | SINGLE |
+| P4 | `n >= 2, L > F` | `[62, 70, 81]` | RISING |
+| P5 | `n >= 2, L < F` | `[81, 70, 62]` | FALLING |
+| P6 | `L = F`, **some** m in M: `|m − F| > 10` | `[62, 90, 62]` | VOLATILE |
+| P7 | `L = F`, **every** m in M: `|m − F| <= 10` | `[62, 62, 62]` | FLAT |
+
+**Seven leaves, seven feasible.** Fourth function in the project with no
+infeasible leaf, after US18, US06 and US16 — all four written in this cycle,
+all four calling nothing.
+
+### 3. Finding 1 — the only function here whose answer depends on a set
+
+Every other graded function in this project reads a fixed number of integers.
+This reads a sequence of unknown length, and **two of its path conditions
+quantify over it**: P6 existentially, P7 universally.
+
+That changes what a witness is. For P1 to P5 a witness is a short list and the
+condition is a comparison. For P7 no single input proves the condition in
+general — only that it holds for that input. The suite handles it the way the
+technique allows: **bounded exhaustion**, enumerating every three-element
+history with equal ends and a middle from 0 to 100, and checking each against
+the quantifier directly.
+
+Bounded exhaustion is the honest substitute for a proof when a path condition
+has a quantifier in it, and this is the only place in the project that needed
+one.
+
+### 4. Finding 2 — MC/DC on the one compound condition
+
+`score < 0 or score > 100` is a decision with two conditions. Branch coverage
+is satisfied by two tests that never show the conditions are independent;
+**MC/DC needs three.**
+
+| Case | score | `score < 0` | `score > 100` | decision |
+|---|---|---|---|---|
+| A | 50 | F | F | F |
+| B | −1 | **T** | F | **T** |
+| C | 101 | F | **T** | **T** |
+
+B against A isolates the first condition, C against A the second. A suite with
+only B and C covers both branches and **proves nothing about either
+condition** — which is exactly why the brief asks for MC/DC rather than branch
+coverage, and this is the project's clearest small example of the difference.
+
+Third compound condition in the project, after `rule_comment_ratio`'s
+identical range check and `scan_file`'s `body and classify_line(...)`.
+
+### 5. Finding 3 — P6 is empty at two elements
+
+`M` is `S[1:-1]`, empty when `n = 2`. An existential over an empty set is
+false, so **a two-review history with equal scores is always FLAT and can never
+be VOLATILE**, whatever the two scores are. VOLATILE needs three reviews.
+
+Not a defect — two reviews have nothing between them to be volatile about —
+but a reachability fact no example in the black-box suite turns on, and one
+the concolic walk never found. See Finding 6.
+
+### 6. Finding 4 — reversal symmetry, proved from the path conditions
+
+Reversing S exchanges F and L and leaves M unchanged as a set:
+
+| Path | Under reversal |
+|---|---|
+| P4 `L > F` | becomes `F > L`, which is P5 |
+| P5 | becomes P4 |
+| P6, P7 | `L = F` still, M unchanged — fixed |
+
+**RISING and FALLING swap; the other five are fixed points.** The random suite
+checks it over 300 generated histories; the argument settles it for all of
+them, and it fails immediately for an implementation comparing consecutive
+scores or fitting a slope rather than reading the two ends.
+
+### 7. Finding 5 — validation quantifies over the whole sequence
+
+P1 is checked over every element before any other decision is reached, so the
+function is O(n) even though the answer depends on three elements, and a
+thousand-entry history with one bad score raises rather than answering.
+
+The alternative — validate only the elements actually read — would be faster
+and would let a partially corrupt history produce a plausible answer. **For a
+function whose input may come from a file `load_history` recovered in part,
+checking everything is the right call**, and it is the instinct that made
+`parse_record_line` reject a line rather than guess at it.
+
+### 8. The concolic walk
+
+Seeded with `[62, 70, 81]` — three improving reviews, what a history looks
+like when someone is acting on the tool's findings.
+
+| It. | Input | Path | Negated | Next |
+|---|---|---|---|---|
+| 1 | `[62, 70, 81]` | P4 | `L > F` | `[62, 70, 62]` |
+| 2 | `[62, 70, 62]` | P7 | every m is steady | `[62, 90, 62]` |
+| 3 | `[62, 90, 62]` | P6 | `L = F` | `[81, 70, 62]` |
+| 4 | `[81, 70, 62]` | P5 | `n >= 2` | `[62]` |
+| 5 | `[62]` | P3 | `n = 1` | `[]` |
+| 6 | `[]` | P2 | `n = 0` | `[50, 101]` |
+| 7 | `[50, 101]` | P1 | none | — |
+
+Seven iterations, seven paths, no backtracking, no refused negation.
+
+**The solver's output is a sequence, and the walk shortens it.** Iterations 4
+to 6 go from three elements to one to none, because the shortest sequence
+satisfying each new prefix is the easiest to write down. That makes **four
+kinds of solver output across the project** — a tuple of integers (US18), a
+document (US36b), a dialogue (US39), and now a sequence of measurements.
+
+**Iteration 2 is the only negation that needed a position as well as a value.**
+Negating a comparison changes one element; negating a *universal* needs an
+existential witness, so the solver had to choose where as well as what. With a
+longer seed it would have had a choice and any choice works. A negated
+universal has many witnesses; a negated comparison has one.
+
+**P2 and P3 were reached by deleting elements, not by changing them.** No
+assignment to any position of a three-element list produces an empty or
+one-element list. That is US36b's point about sequences arriving from the other
+direction: there a path condition forced the walk to rewrite earlier lines,
+here it forces a change of length.
+
+### 9. Finding 6 — path coverage is not case coverage
+
+Every input the walk produced has three elements, one, or none. **It never
+generated a two-element history** — the one case where P6 is unreachable —
+because nothing in the chain of negations required it.
+
+So the walk achieved complete path coverage while missing a documented
+reachability result. **This is the project's cleanest example of the
+distinction**: seven of seven paths, and a case the technique had no reason to
+find. The symbolic analysis states it and the black-box suite pins it.
+
+### 10. Finding 7 — nothing calls it
+
+The menu's option 3 lists a history and does not describe it; nothing extracts
+a sequence of scores for this function to read. **US32 is unreachable from
+`main`.** The same holds for US06 and US16 — see US06 §7.
+
+### 11. Coverage
+
+| Measure | Value |
+|---|---|
+| Decisions | 6, one of them compound |
+| MC/DC cases for the compound condition | **3**, all present |
+| Loops | 2, both input-dependent, bounded at `k = 2` |
+| Feasible paths | **7 of 7** |
+| Quantified path conditions | **2** — the only ones in the project |
+| Dead branches found | 0 |
+| Refused negations | 0 |
+| Reachability results invisible to the walk | **1** — P6 empty at `n = 2` |
+| Concolic iterations | 7, no backtracking |
+| Callers in the runtime | **0** |
+| Black-box tests | 31 |
+| White-box tests | 49 |
+| Statement coverage of `core/history.py` | 100% |
+
+**This completes Harshita's nine functions**: US28, US29, US30, US31, US33,
+US34, US36a, US36b and US32 — and with it, **every member of the team has
+nine.**

@@ -336,3 +336,86 @@ def complexity_rating(cc, max_depth, param_count, complexity_limit,
     if over == 1:                          # one fault, of any size
         return COMPLEXITY_COMPLEX
     return COMPLEXITY_SEVERE               # implicit else: two or three faults
+
+
+#: the closed range a maintainability index is reported in
+MIN_MAINTAINABILITY = 0
+MAX_MAINTAINABILITY = 100
+
+#: the largest a comment ratio can be. Named separately from
+#: MAX_MAINTAINABILITY although both are 100: one bounds a percentage the
+#: caller supplies, the other bounds the index this function returns, and
+#: letting one stand for the other would hide a change to either.
+MAX_RATIO_PERCENT = 100
+
+#: what each measurement is worth, per unit
+COMPLEXITY_COST = 2            # points lost per decision point
+LINES_PER_COST = 5             # lines per point lost
+RATIO_PER_CREDIT = 2           # percentage points per point earned
+
+
+def maintainability_index(cc, loc, comment_ratio_percent):
+    """A 0 to 100 index weighing complexity, length and documentation - US16.
+
+        index = 100 - 2 * cc - loc // 5 + comment_ratio_percent // 2,
+                clamped to 0 .. 100
+
+    **The first function in this module that weighs rather than counts.** Every
+    other one answers a single question about a single measurement - how many
+    decisions, how deep, how many parameters, how long. This trades three
+    against each other, and the trade is in the coefficients where a reader can
+    see it rather than in a table.
+
+    | Term | Rate | What it says |
+    |---|---|---|
+    | `2 * cc` | 2 points per decision | complexity is the most expensive thing a function can have |
+    | `loc // 5` | 1 point per 5 lines | length matters, at a fifth of the rate |
+    | `ratio // 2` | 1 point per 2% | documentation earns back, at half rate |
+
+    **Documentation can offset complexity but never outrun it.** Fifty decision
+    points cost 100 and the most comments can return is 50, so a function past
+    75 decisions scores zero however well it is written. That is the single
+    opinion this function holds, and it is why it is a story rather than a line
+    of arithmetic in a report.
+
+    **Both clamps are reachable and they are not symmetric.** The high clamp is
+    easy - a small documented function scores 107 before clamping - because the
+    credit is unbounded above at 50 while the penalties start from 100. The low
+    clamp needs a genuinely bad function: 30 decisions and 200 lines lands
+    exactly on zero, and only something worse is clamped.
+
+    **Both divisions floor, and they floor in opposite directions for the
+    reader.** Flooring `loc // 5` is generous - four lines cost nothing -
+    while flooring `ratio // 2` is harsh, because 1% of comments earns nothing.
+    Every other derived measure in this project floors on the argument that a
+    measure must never overstate what it measured; here the two uses pull
+    against each other rather than agreeing, and both are pinned in the tests
+    so neither can be changed by accident.
+
+    **The ratio is validated against 100 and the other two are not.** A
+    percentage above 100 is impossible by construction - `comment_ratio_percent`
+    cannot produce one - so a value above it means a caller computed something
+    else and handed it over. Complexity and length have no upper bound worth
+    asserting: a function with 500 decision points is absurd code and an
+    accurate measurement of it, which is the argument `depth_from_indent` made
+    at US03 for refusing to clamp its input.
+    """
+    measurements = (("cc", cc), ("loc", loc),
+                    ("comment_ratio_percent", comment_ratio_percent))
+    for name, value in measurements:
+        if value < 0:                      # none of the three is ever negative
+            raise ValueError("%s must not be negative, got %r" % (name, value))
+    if comment_ratio_percent > MAX_RATIO_PERCENT:
+        raise ValueError("comment_ratio_percent must be at most 100, got %r"
+                         % (comment_ratio_percent,))
+
+    index = (MAX_MAINTAINABILITY
+             - COMPLEXITY_COST * cc
+             - loc // LINES_PER_COST
+             + comment_ratio_percent // RATIO_PER_CREDIT)
+
+    if index > MAX_MAINTAINABILITY:        # documentation cannot earn a bonus
+        return MAX_MAINTAINABILITY
+    if index < MIN_MAINTAINABILITY:        # nothing is worse than unmaintainable
+        return MIN_MAINTAINABILITY
+    return index

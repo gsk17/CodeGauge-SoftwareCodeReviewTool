@@ -114,12 +114,20 @@ because nothing recomputed the row.
 **Per-member completion**, which is the figure the individual marks depend on — every member
 must finish all nine of their stories:
 
-| Member | Sprint 1 | Sprint 2 | Sprint 3 | Points delivered | Functions |
-|---|---|---|---|---|---|
-| Gunjan (M1, scanner) | **9/9** | **11/11** | **13/13** | **33** | 8 of 9 |
-| Kasam (M2, complexity) | **13/13** | **18/18** | **16/16** | **47** | 8 of 9 |
-| Saaket (M3, rules) | **18/18** | **13/13** | **13/13** | **44** | **9 of 9** |
-| Harshita (M4, scoring) | **16/16** | **21/21** | **13/13** | **50** | 8 of 9 |
+| Member | Sprint 1 | Sprint 2 | Sprint 3 | Reinstated | Points delivered | Functions |
+|---|---|---|---|---|---|---|
+| Gunjan (M1, scanner) | **9/9** | **11/11** | **13/13** | US06, 5 | **38** | **9 of 9** |
+| Kasam (M2, complexity) | **13/13** | **18/18** | **16/16** | US16, 8 | **55** | **9 of 9** |
+| Saaket (M3, rules) | **18/18** | **13/13** | **13/13** | — | **44** | **9 of 9** |
+| Harshita (M4, scoring) | **16/16** | **21/21** | **13/13** | US32, 3 | **53** | **9 of 9** |
+
+**All four members reached nine functions on 22 December**, 190 points in all.
+The Reinstated column is the fix for the gap this table was what revealed: the
+6 December re-cut dropped 35 points, and seven of the dropped stories were the
+ninth story of three different members. Saaket's ninth survived because US39
+was added at the same review. One story each — US06, US16 and US32 — closed
+it, and the three sit outside the sprint boundaries because they were done
+after the Sprint 3 review.
 
 **The Sprint 3 denominators in this table used to sum to 77**, the scope before
 the 6 December re-cut, so the column measured each member against stories that

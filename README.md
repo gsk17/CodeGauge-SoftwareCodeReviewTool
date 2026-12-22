@@ -20,21 +20,21 @@ project **#17, Software Code Review Tool**.
 | Sprint 0 — design and planning | 4–7 Nov 2026 | **complete** |
 | Sprint 1 | 9–22 Nov 2026 | **complete** — 12 of 12 stories, 56 of 56 points |
 | Sprint 2 | 23 Nov–6 Dec 2026 | **complete** — 12 of 12 stories, 63 of 63 points |
-| Sprint 3 | 7–20 Dec 2026 | not started |
-| Hardening | 21–27 Dec 2026 | not started |
+| Sprint 3 | 7–20 Dec 2026 | **complete** — 9 of 9 stories, 55 of 55 points |
+| Hardening | 21–27 Dec 2026 | **in progress** — three reinstated stories done |
 | Report, video, packaging | 28 Dec–3 Jan 2027 | not started |
 | Submitted | 4 Jan 2027 | not started |
 
-**User stories:** 24 of 36 done · 119 of 196 story points · **Sprint 2 complete**
-**Tests:** 1305 passing · **Coverage:** 100% of `core/` and `model/`, 401 statements
+**User stories:** 36 of 40 done · 190 of 209 story points · **all three sprints delivered in full**
+**Tests:** 2219 passing · **Coverage:** 100% of `core/`, `cli/` and `model/`, 806 statements
 
-*As of 4 December 2026. Velocity 63, nothing carried over, and the sprint closed on day 9
-for the second time running. CPI 1.61, SPI 1.00. Sprint 2 cost 78.5 hours against a 126
-hour budget — and against the 80 hours the Sprint 1 retrospective set as the trigger for
-reopening Sprint 3's scope, which it came within ninety minutes of. Sprint 3 begins
-7 December; its review on 6 December has the scope decision on the agenda.*
-
-<!-- PHASE: update this table and these two lines at every sprint review. -->
+*As of 22 December 2026. Three sprints, three delivered complete, velocity 56 / 63 / 55
+and nothing carried over from any of them. CPI 1.70 / 1.61 / 1.36, SPI 1.00 throughout —
+SPI is 1.00 by construction when a sprint closes everything it commits, and the falling
+CPI is the mix of work rather than the pace: Sprint 3 was 34 of its 55 points in
+first-of-their-kind stories. 225.5 hours against 348 budgeted. `python main.py` is a
+working tool, and every member has covered nine functions. The four open stories — US25,
+US27, US05 and US35 — are in the product backlog and were never committed to a sprint.*
 
 ## What it does
 
@@ -51,12 +51,20 @@ module.
 
 ## Team
 
-| Member | Student number | Username | GitHub | Slice | Stories | Points |
+| Member | Student number | Username | GitHub | Slice | Stories delivered | Points |
 |---|---|---|---|---|---|---|
-| Gunjan | 259059915 | `gsk17` | `gsk17` | scanning and line metrics | US01–US04, US06–US09, US36 | 46 |
+| Gunjan | 259059915 | `gsk17` | `gsk17` | scanning, line metrics and the review pipeline | US01–US04, US06–US09, US37 | 38 |
 | Kasam | 259059933 | `khm12` | `kasam-leicester` | complexity metrics | US10, US12–US18, US20 | 55 |
-| Saaket | 269046020 | `ssl21` | `saaket-ssl` | rule engine and severity | US11, US19, US21–US27 | 47 |
-| Harshita | 269035432 | `hcg22` | `guduru0112` | scoring, history and persistence | US05, US28–US35 | 48 |
+| Saaket | 269046020 | `ssl21` | `saaket-ssl` | rule engine, severity and the CLI | US11, US19, US21–US24, US26, US38, US39 | 44 |
+| Harshita | 269035432 | `hcg22` | `guduru0112` | scoring, history and persistence | US28–US34, US36a, US36b | 53 |
+
+**Nine functions each, 190 points across three sprints.** The story numbers are
+the ones delivered, which are not the ones planned at Sprint 0: the Sprint 2
+review on 6 December re-cut Sprint 3 from 77 points to 55, dropping seven
+stories and adding US37, US38 and US39 for the CLI. Three of the dropped
+stories — US06, US16 and US32 — were reinstated after the Sprint 3 review found
+they were the ninth story of three different members. The four still in the
+product backlog are US25, US27, US05 and US35.
 
 Each member owns a vertical slice, because the testing and research marks are assessed
 individually. The story numbers are not contiguous: after planning poker the per-member
@@ -64,15 +72,92 @@ totals were uneven, so two same-sprint swaps were made to bring them closer toge
 function, not per module.
 
 **Repository:** https://github.com/gsk17/CodeGauge-SoftwareCodeReviewTool
-**Collaborators:** `<add the Professor's and every TA's GitHub ID>`
-
-<!-- PHASE 1: fill in usernames, GitHub handles, the repository URL and the collaborators. -->
+**Collaborators (module staff, write access):** `Fuxiang-hub`, `wly1007`,
+`yongyiji`
 
 ## Requirements
 
-- Python 3.9 or newer (developed on 3.11). Standard library only at runtime.
+- Python 3.9 or newer (developed and tested on 3.11). **Standard library only
+  at runtime** — the tool itself imports nothing outside it.
 - PyCharm — the project is developed and marked in PyCharm.
-- For the tests: `python -m pip install --user pytest coverage`
+- For the tests only: `pytest` and `coverage`. For the charts only:
+  `matplotlib`, which no module in `core/`, `cli/` or `model/` imports.
+
+## Opening and running this submission
+
+Written for a Percy Gee lab machine, which has PyCharm and Python 3 and nothing
+else installed. Nothing here needs administrator rights.
+
+### 1. Unpack or clone
+
+From the submitted archive:
+
+```bash
+unzip CodeGauge-SoftwareCodeReviewTool.zip
+cd CodeGauge-SoftwareCodeReviewTool
+```
+
+Or from GitHub, which has the full branch and pull-request history the brief
+asks for as development evidence:
+
+```bash
+git clone https://github.com/gsk17/CodeGauge-SoftwareCodeReviewTool.git
+cd CodeGauge-SoftwareCodeReviewTool
+```
+
+### 2. Open it in PyCharm
+
+**File → Open**, choose the folder you just unpacked or cloned — the one
+containing `main.py` — and open it as a project. When PyCharm offers to create
+an interpreter, accept the system Python 3; no virtual environment is required,
+because the tool has no runtime dependencies.
+
+Mark the project root as the sources root if PyCharm has not done it already:
+right-click the top folder → **Mark Directory as → Sources Root**. That is what
+lets `import core.scanner` resolve from the test packages.
+
+### 3. Install the two test tools
+
+```bash
+python -m pip install --user pytest coverage
+```
+
+`--user` writes into your own profile and needs no administrator rights. Only
+the tests need these; `python main.py` runs without them.
+
+### 4. Run the tool
+
+```bash
+python main.py
+```
+
+Choose option 1 and give it `samples/bank_account.py`. The expected output is
+in [Running it](#running-it) above, down to the score of 71 and grade B.
+
+### 5. Run the tests
+
+```bash
+python -m pytest -q
+```
+
+Expected: **2219 passed**, in about twenty seconds. Then the coverage figure the
+report quotes:
+
+```bash
+python -m coverage run -m pytest
+python -m coverage report -m --include="core/*,cli/*,model/*"
+```
+
+Expected: **806 statements, 0 missed, 100%**.
+
+### If something does not run
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `ModuleNotFoundError: No module named 'core'` | pytest was started from the wrong folder | run it from the folder containing `main.py` |
+| `ModuleNotFoundError: No module named 'pytest'` | step 3 not done | `python -m pip install --user pytest coverage` |
+| `python` not found | the lab machine names it `python3` | use `python3` throughout |
+| A `reviews.dat` appears | expected — it is the review history the tool writes | git-ignored; delete it freely |
 
 ## Running it
 
@@ -80,7 +165,75 @@ function, not per module.
 python main.py
 ```
 
-Right now this prints the banner only; the menu is wired in by the CLI story in Sprint 3.
+```
+CO7095 CODE REVIEW TOOL
+  1) Review a file
+  2) Change a threshold
+  3) Show the review history
+  4) Show the current thresholds
+  5) Quit
+Choice: 1
+Path of the file to review: samples/bank_account.py
+```
+
+The review of that file, exactly as the tool prints it:
+
+```
+=========================== CodeGauge review ===========================
+File      : samples/bank_account.py
+Reviewed  : 2026-12-22T18:14:07
+Lines     : 25 code, 11 comment, 4 blank
+Score     : 71/100   Grade: B
+Functions : 2
+  deposit                  line 9      loc 3     params 2   depth 2   cc 2    OK
+  withdraw                 line 16     loc 20    params 5   depth 7   cc 16   SEVERE
+Issues    : 4
+  MAJOR    CC001    line 16     cyclomatic complexity 16 exceeds limit 10
+  CRITICAL NEST001  line 16     nesting depth 7 exceeds limit 3
+  MINOR    PAR001   line 16     5 parameters exceeds limit 4
+  MINOR    LINE001  line 16     longest line 108 characters exceeds limit 100
+========================================================================
+```
+
+Every review is appended to `reviews.dat` and read back on the next run, so
+option 3 lists past reviews and a second review of the same file is compared
+with the last one:
+
+```
+Choice: 3
+History: 2 reviews, 0 unreadable lines.
+  samples/bank_account.py  score 71  grade B  2026-12-22T18:14:07
+  samples/bank_account.py  score 71  grade B  2026-12-22T18:16:31
+Compared with the last review: UNCHANGED
+```
+
+Option 2 changes a threshold for the rest of the session, and refuses a value
+no configuration should hold:
+
+```
+Choice: 2
+Threshold to change: param_limit
+New value: 0
+Rejected: '0' is not a usable value for 'param_limit'
+```
+
+### Sample files
+
+Four files in [samples/](samples/) cover the partitions a reviewer will want to
+see, and the tool's behaviour on each is pinned by the black-box suites:
+
+| File | What it is | Review |
+|---|---|---|
+| [bank_account.py](samples/bank_account.py) | `deposit` written the way the rules want, `withdraw` written the way they do not | **71, grade B** — one CRITICAL, one MAJOR, two MINOR |
+| [clean_module.py](samples/clean_module.py) | three small documented functions | **100, grade A** — no issues |
+| [no_functions.py](samples/no_functions.py) | module-level statements only | **100, grade A** — no function records, file counts still reported |
+| [empty_module.py](samples/empty_module.py) | zero bytes | **100, grade A** — no records, no issues, no crash |
+
+The comments in the samples are written with `#` rather than as docstrings, and
+deliberately so: the scanner counts a docstring line as code, which is
+[defect 15](#measuring-real-source--four-defects-found-on-15-december). A file
+meant to demonstrate a clean review must not depend on the defect it would
+otherwise trip, and saying so here is cheaper than a marker finding it.
 
 ## Running the tests
 
@@ -89,17 +242,81 @@ python -m pytest -v
 python -m coverage run -m pytest && python -m coverage report -m
 ```
 
-<!-- PHASE 1: add the per-technique commands once the test packages exist:
-       python -m pytest <username>/test/blackbox/<technique> -v
-     PHASE 5: add one line per member per technique, which the brief requires. -->
+One member's whole suite:
+
+```bash
+python -m pytest gsk17 -v          # Gunjan
+python -m pytest khm12 -v          # Kasam
+python -m pytest ssl21 -v          # Saaket
+python -m pytest hcg22 -v          # Harshita
+```
+
+### One command per member per technique
+
+The brief asks for these explicitly. Every member has all five technique
+directories, and every function that member wrote has at least one test file
+under each.
+
+**Black-box — equivalence partitioning with boundary value analysis**
+
+```bash
+python -m pytest gsk17/test/blackbox/equivalence_partitioning -v
+python -m pytest khm12/test/blackbox/equivalence_partitioning -v
+python -m pytest ssl21/test/blackbox/equivalence_partitioning -v
+python -m pytest hcg22/test/blackbox/equivalence_partitioning -v
+```
+
+**Black-box — random testing against invariants, at a fixed seed**
+
+```bash
+python -m pytest gsk17/test/blackbox/random_testing -v
+python -m pytest khm12/test/blackbox/random_testing -v
+python -m pytest ssl21/test/blackbox/random_testing -v
+python -m pytest hcg22/test/blackbox/random_testing -v
+```
+
+**White-box — branch coverage**
+
+```bash
+python -m pytest gsk17/test/whitebox/branch_coverage -v
+python -m pytest khm12/test/whitebox/branch_coverage -v
+python -m pytest ssl21/test/whitebox/branch_coverage -v
+python -m pytest hcg22/test/whitebox/branch_coverage -v
+```
+
+**White-box — symbolic execution**
+
+```bash
+python -m pytest gsk17/test/whitebox/symbolic_execution -v
+python -m pytest khm12/test/whitebox/symbolic_execution -v
+python -m pytest ssl21/test/whitebox/symbolic_execution -v
+python -m pytest hcg22/test/whitebox/symbolic_execution -v
+```
+
+**White-box — concolic testing**
+
+```bash
+python -m pytest gsk17/test/whitebox/concolic_testing -v
+python -m pytest khm12/test/whitebox/concolic_testing -v
+python -m pytest ssl21/test/whitebox/concolic_testing -v
+python -m pytest hcg22/test/whitebox/concolic_testing -v
+```
+
+Coverage for one member's own modules:
+
+```bash
+python -m coverage run -m pytest gsk17 && python -m coverage report -m
+```
 
 ## Layout
 
 ```
 main.py                 entry point
+samples/                four files to demonstrate the tool on
 model/                  FunctionRecord, Issue, ReviewReport, Thresholds
-cli/                    text menu and report formatter       (Sprint 3)
-core/                   scanner, metrics, rules, scoring     (Sprints 1-3)
+cli/                    review pipeline, report formatter, text menu
+core/                   scanner, metrics, complexity, rules, severity,
+                        scoring, history, storage
 tests/                  shared tests for the data model
 gsk17/test/             Gunjan - black-box and white-box test packages
 khm12/test/             Kasam
@@ -107,8 +324,6 @@ ssl21/test/             Saaket
 hcg22/test/             Harshita
 docs/                   design, Scrum, measurement, CMMI, symbolic, report
 ```
-
-<!-- PHASE: extend as modules land. The final version lists every module with its owner. -->
 
 ## Documentation
 
@@ -253,6 +468,58 @@ Keeping two records of the same numbers and updating one of them is the process
 fault here, and it is on the Sprint 2 retrospective agenda. The fix is to drive
 the markdown table from the CSV, or to delete one of them.
 
+### Sprint 3 burndown
+
+![Sprint 3 burndown chart](docs/measurement/burndown-sprint3.png)
+
+Ideal against actual, 55 points over 10 working days, generated the same way:
+
+```bash
+python docs/measurement/scripts/burndown.py 3
+```
+
+| Cycle | Days | Stories | Points | Remaining at the close |
+|---|---|---|---|---|
+| 1 | 1–3 | US09, US15, US24, US36a | 26 | 29, **9.5 ahead** |
+| 2 | 4–6 | US37, US18, US38, US36b | 24 | 5, **17.0 ahead** |
+| 3 | 7–9 | US39 | 5 | 0 |
+
+**The sprint committed 55 points rather than the 77 the backlog held.** The
+Sprint 2 review priced the full scope at roughly 105 hours against 80 of
+capacity and cut 35 points, adding US37, US38 and US39 for the CLI. That is the
+only scope change in the project, and the arithmetic is in
+[sprint-3-backlog.md](docs/scrum/sprint-3-backlog.md).
+
+Two things in this chart are not in the other two:
+
+- **Cycle 1 closed 9.5 points ahead of the line**, because the dependency order
+  front-loaded the heaviest first-of-their-kind stories. Sprints 1 and 2 both
+  landed level with the ideal; this one never returned to it.
+- **Day 9, Friday 18 December, has no commits at all**, and the day-7 commit was
+  run a day late. Neither cost the sprint anything — it was 17 points ahead —
+  but both are recorded in the [daily scrum log](docs/scrum/daily-scrum-log.md)
+  rather than smoothed out, including a stand-up entry for the day no stand-up
+  was held. The work was done on Saturday the 19th and is dated there, because
+  nothing existed on the 18th to date.
+
+### What the three charts show together
+
+| | Sprint 1 | Sprint 2 | Sprint 3 |
+|---|---|---|---|
+| Committed | 56 | 63 | 55 |
+| Delivered | 56 | 63 | 55 |
+| Shape | one lost day, one recovery weekend | a regular three-cycle sawtooth | front-loaded, then two quiet cycles |
+| Closed on | day 9 | day 9 | day 9 |
+| CPI | 1.70 | 1.61 | 1.36 |
+
+Three sprints at 100% of commitment, each closing a day early, with a CPI that
+falls every time. **The fall is the mix of work and not the pace**: Sprint 2
+measured a first-of-its-kind story at 1.63 hours per point against 1.09 for
+another instance of a shape already built, and Sprint 3 carried the highest
+proportion of firsts in the project. The forecast built from those rates
+predicted 77.4 hours and the sprint took 81.0 — **4.6% low**, which is the
+measured accuracy of the model rather than a failure of it.
+
 ## Known limitations
 
 CodeGauge analyses source **line by line** and never executes it. That choice is
@@ -297,6 +564,47 @@ found by symbolic execution rather than by testing**.
 | 10 | **The score cap fires only when there are exactly three critical issues.** The cap holds the score at 40 when `critical >= 3`, but four critical issues cost `4 x 15 = 60`, which already puts the raw score at exactly 40. Above three, the weighted penalty has done everything the cap was meant to do. | The cap changes the result only for a file with exactly three critical issues and fewer than 15 penalty points of other findings. **It is very nearly vestigial**, and the black-box tests cannot tell - they assert only that the score stays at or below 40, which holds whether the cap or the weights produced it. [Derivation](docs/symbolic/hcg22-symbolic-execution.md). |
 | 11 | **The quality score is floored at 0 and capped at 40 when three or more critical issues are present.** Two files that are both very bad score identically once the floor is reached. | The score distinguishes "bad" from "worse" only above 0. The issue list, not the score, is what to read for a failing file. |
 | 12 | **The weights are fixed project constants** — 15 / 8 / 3 / 1 per issue. | A file's score is comparable with another file's only under the same weights. Scores recorded in the history file before a weight change are not comparable with ones after it, and nothing detects that. |
+
+### Measuring real source — four defects found on 15 December
+
+Everything above was derived from the analyses or from constructed test inputs.
+These four were found the first time the finished pipeline was pointed at a
+file from this repository, and they are the most consequential entries in this
+list.
+
+`core/line_metrics.py` — 74 lines, two small validated functions, documented at
+length — scores **59, grade C**, and all four of its issues are false.
+
+| # | Defect | Cause | Consequence |
+|---|---|---|---|
+| 15 | **Docstrings are counted as code, not as comments.** | `classify_line` recognises `#` and nothing else, and it takes one line at a time, so a docstring's body is indistinguishable from code without knowing what preceded it. | One of the best-documented files in the repository measures a **1% comment ratio** and is reported as under-documented. Every comment-density figure the tool produces for ordinary Python is wrong in the same direction. |
+| 16 | **English prose is counted as boolean operators.** | `_measure` counts `" and "` and `" or "` in every code line, and a docstring is a code line. | Eleven occurrences of the words *and* and *or* inside one docstring become eleven decision points: a function with two `if` statements reports a **cyclomatic complexity of 14** against a real value of 3. |
+| 17 | **A continuation line is measured as nesting depth.** | A wrapped call aligned under its opening parenthesis sits at column 25, and `depth_from_indent` reads that as level 6. | Two CRITICAL `NEST001` findings on a file nothing in which is nested deeper than two. **This was predicted in writing**: `depth_from_indent`'s own docstring, from Sprint 1, says "a continuation line, a hand-aligned argument list or a file mixing conventions all produce widths that are not whole levels". US03 recorded the hazard, US09 wired a measurement to it, and nothing between them noticed. |
+| 18 | **The tool cannot review one of its own modules.** | `count_parameters` raises `ValueError` on a multi-line `def`, which `core/complexity.py` contains. | `review_file` propagates it, so the file is rejected rather than reviewed. The menu reports it without ending the session, but there is no measurement of that module at all. |
+
+**What this says about the test suite is the point.** Thirty-six functions,
+2219 tests and 100% statement coverage did not catch any of it; one real file
+did. The three faulty lines were covered, repeatedly, from Sprint 1 onward —
+**coverage says a line ran, not that it was right**, and no amount of it
+substitutes for running the finished pipeline over real input.
+
+#### Why 15, 16 and 17 are recorded rather than fixed
+
+The fix was scoped and measured rather than guessed at. It cannot go in
+`classify_line`, which takes a single line and cannot see a docstring; it needs
+state, in `scan_file` and `_measure`. A prototype of all three fixes —
+docstrings as comments, prose excluded from operator counting, and a running
+bracket depth to spot continuations — is about forty lines in `core/scanner.py`
+and **breaks exactly two tests, both of which exist to pin these defects.**
+With them applied, `core/line_metrics.py` scores 100 and grade A, and
+`core/scanner.py` stays the worst-scoring module in the project, which is
+correct.
+
+It is recorded here because a defect stated with its cause, its blast radius
+and its remedy is quality-assurance evidence, and because applying a change
+that moves numbers in every downstream story during the week of submission is
+the sort of decision this project has consistently made deliberately rather
+than quickly.
 
 ### Analysis scope
 
@@ -392,28 +700,34 @@ design notes as such.
 Documenting known limitations is itself a quality-assurance practice: a
 limitation stated in advance is a design decision, and the same limitation found
 by a marker is a defect.
+
 ---
 
 ## README update schedule
 
 What to add, and when. Tick as you go.
 
-- [ ] **Phase 1 (lab session)** — the four usernames and GitHub handles, the repository
+- [x] **Phase 1 (lab session)** — the four usernames and GitHub handles, the repository
       URL, the collaborators added, and the per-technique test commands now that the
       packages exist.
-- [ ] **Each sprint review** — the status table, the story and point counts, the test
-      count and the coverage figure.
-- [ ] **Sprint 3** — the real menu options and the sample files, once the CLI story lands;
-      replace the "prints the banner only" note.
+- [x] **Each sprint review** — the status table, the story and point counts, the test
+      count and the coverage figure. Done at all three.
+- [x] **Sprint 3** — the real menu options, and the "prints the banner only" note
+      replaced, once US39 landed on 19 December.
 - [x] **Known limitations** — written early, on 18 November, rather than at hardening.
       Six of the eleven entries were **derived** from the symbolic execution analyses
       while that work was fresh; reconstructing them in December from finished code
       would have been slower and would probably have missed the two that only appear
       when two functions are composed. Revisit at Phase 4 to add anything Sprints 2
       and 3 turn up.
-- [ ] **Phase 4 (hardening)** — the final coverage figure.
-- [ ] **Phase 5 (packaging)** — the full uncompress / PyCharm-import / run instructions for
-      a Percy Gee lab machine, and one test command per member per technique. **The brief
-      says a submission the graders cannot open and run, with a proper and comprehensive
-      README, scores zero** — so this section is not optional.
+- [x] **Phase 4 (hardening)** — the final coverage figure: 2219 tests, 806 statements,
+      100%. In the status block at the top and in step 5 of the run instructions.
+- [x] **Phase 5 (packaging)** — the unpack / PyCharm-import / run instructions are in
+      [Opening and running this submission](#opening-and-running-this-submission), with a
+      troubleshooting table and the expected output of each step; the twenty
+      per-member-per-technique commands are in [Running the
+      tests](#running-the-tests). **The brief says a submission the graders cannot open
+      and run, with a proper and comprehensive README, scores zero.** The commands were
+      run on a development machine; **the PyCharm steps still need walking through once
+      on a lab machine before submission**, which is the last item on the hardening list.
 

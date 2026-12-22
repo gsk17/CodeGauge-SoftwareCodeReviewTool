@@ -47,7 +47,7 @@ to use university usernames. Recorded as ruling 4.
 | SP 2.1 Establish the budget and schedule | PERT network with three-point estimates, forward and backward pass, slack and critical path; EVM baseline of 392 person-hours | `docs/measurement/pert.md`, `docs/measurement/evm.md` |
 | SP 2.2 Identify project risks | Schedule risk quantified: the critical path needs 46 days against ~41 available, ~7% confidence, with three mitigations drawn from the slack table | `docs/measurement/pert.md` §6 |
 | SP 2.3 Plan data management | Review history in a serialised text file; `reviews.dat` git-ignored as runtime data | `.gitignore`; `core/storage.py` |
-| SP 2.4 Plan the project's resources | Four members, one vertical slice each, equal within 5 points (46/55/47/48) | `docs/measurement/planning-poker.md` §Balance check |
+| SP 2.4 Plan the project's resources | Four members, one vertical slice each, planned equal within 9 points (46/55/47/48) and **delivered within 17** (38/55/44/53) after the 6 December re-cut; nine functions each | `docs/measurement/planning-poker.md` §Balance check, `burndown-and-velocity.md` §5 |
 | SP 2.5 Plan needed knowledge and skills | Research component on symbolic execution and concolic testing scheduled as its own activity (J) with a worked example written up for the team to follow | `docs/symbolic/WORKED-EXAMPLE.md`; PERT activity J |
 | SP 2.7 Establish the project plan | One implementation plan covering all 16 tasks, reviewed by the team before execution | `docs/design/plans/2026-11-04-code-review-tool.md` |
 | SP 3.3 Obtain plan commitment | All four members reviewed and accepted the plan and their own slice before Sprint 1 | `<meeting note / sign-off, add here>` |
@@ -60,7 +60,7 @@ performance deviates significantly from plan.*
 | Practice | What we did | Evidence |
 |---|---|---|
 | SP 1.1 Monitor project planning parameters | Burndown updated daily; velocity per sprint; EVM row per sprint | `docs/measurement/burndown-and-velocity.md`, `docs/measurement/evm.md` |
-| SP 1.2 Monitor commitments | Issue assignees and per-member point totals tracked against the 48-point target | `docs/measurement/burndown-and-velocity.md` §5 per-member table |
+| SP 1.2 Monitor commitments | Issue assignees and per-member point totals tracked per sprint. **The measure that mattered was functions per member, not points**, and nothing tracked it: the 6 December re-cut left three members at eight of the nine their individual mark needs, and it went unnoticed for thirteen days until the Sprint 3 review | `docs/measurement/burndown-and-velocity.md` §5 per-member table |
 | SP 1.3 Monitor project risks | The schedule risk from PP SP 2.2 re-checked at each sprint review against actual velocity | sprint review notes |
 | SP 1.6 Conduct progress reviews | Daily stand-up note on the active issue; sprint review at each sprint end | GitHub issue comments; board screenshots `docs/measurement/board-sprint<N>.png` |
 | SP 1.7 Conduct milestone reviews | Sprint review and retrospective at the end of each of the three sprints | retrospective notes per sprint |
@@ -119,9 +119,9 @@ information needs.*
 |---|---|---|
 | SP 1.1 Establish measurement objectives | Four objectives: is the work balanced across members; are we on schedule; are we on budget; is the product adequately tested | this section |
 | SP 1.2 Specify measures | Story points per member; velocity; burndown remaining; PV/EV/AC with CPI and SPI; statement coverage percentage; test pass rate; cyclomatic complexity per function | `docs/measurement/*` |
-| SP 1.3 Specify data collection and storage procedures | Points from the GitHub issue point field; hours from issue comments; coverage from `coverage report -m`; complexity from the tool's own analysis of its own source | `docs/lab-setup-guide.md` §9 |
+| SP 1.3 Specify data collection and storage procedures | Points from the sprint backlogs; hours recorded per story in `time-log.md`, which states for each sprint whether they were logged at the point of work or reconstructed at the close; coverage from `coverage report -m`; complexity from the tool's own analysis of its own source | `docs/measurement/time-log.md` |
 | SP 1.4 Specify analysis procedures | PERT formulas, COCOMO formulas and EVM formulas all stated next to their results, with one worked example each | `docs/measurement/pert.md` §3, `cocomo.md` §2–4, `evm.md` §4 |
-| SP 2.1 Obtain measurement data | 97 test cases, 98% statement coverage, 100% pass rate at the Sprint 3 baseline | `coverage report -m` output |
+| SP 2.1 Obtain measurement data | **2219 test cases, 100% statement coverage over 806 statements, 100% pass rate** at the close of the project; 190 points delivered across three sprints; 225.5 actual hours against 348 budgeted | `coverage report -m` output, `docs/measurement/time-log.md` |
 | SP 2.2 Analyse measurement data | Coverage gaps identified line by line and either covered or recorded as infeasible with proof | `docs/symbolic/WORKED-EXAMPLE.md` §2.2 (the proven-infeasible branch) |
 | SP 2.3 Store data and results | All measurement artifacts committed to the repository and versioned with the code | `docs/measurement/` |
 | SP 2.4 Communicate results | Reported at each sprint review and in the report's measurement sections | sprint review notes |

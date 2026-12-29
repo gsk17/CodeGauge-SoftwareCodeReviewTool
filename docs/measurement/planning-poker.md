@@ -49,6 +49,15 @@ accident. Almost every first-round estimate was high because nobody had yet agre
 much existing work each story could reuse, and the discussion was largely about reuse —
 the outcomes below say so explicitly.
 
+**US15** `function_length_rating` is the one story that went the other way: its round 1
+score was 5 and the agreed value is 8. The round 2 screenshot
+(`poker/Planning Poker/Round2/15.png`) shows why. The cards were Gunjan 5, Saaket 8,
+Kasam 5 and Harshita 5, and the team set the score to 8 — the high estimate rather than
+the majority. This is the rule above in action: the agreed value is the team's, not the
+platform's computed score. US14 was settled the same way, at 5 against cards of 3/5/3/3.
+The 8 is what the Sprint 3 backlog and the EVM baseline carry, where it is estimated by
+analogy with US14 at a factor of 1.20.
+
 ## The four largest disagreements, and how they resolved
 
 | Story | Spread | The disagreement | Outcome |
@@ -87,8 +96,8 @@ backlogs, the burndown and the EVM baseline all use.
 | US11 | `cyclomatic_complexity` | Saaket | 8/5/8/5 | 8 | **8** |
 | US12 | `max_nesting_depth` | Kasam | 5/8/5/3 | 8 | **5** |
 | US13 | `nesting_penalty` | Kasam | 5/3/8/5 | 8 | **5** |
-| US14 | `parameter_count_rating` | Kasam | 2/3/5/3 | 5 | **3** |
-| US15 | `function_length_rating` | Kasam | 5/3/5/2 | 5 | **5** |
+| US14 | `parameter_count_rating` | Kasam | 2/3/5/3 | 5 | **5** |
+| US15 | `function_length_rating` | Kasam | 5/3/5/2 | 5 | **8** |
 | US16 | `maintainability_index` | Kasam | 13/8/13/5 | 13 | **8** |
 | US17 | `duplicate_block_score` | Kasam | 8/5/8/13 | 13 | **8** |
 | US18 | `complexity_rating` | Kasam | 8/5/13/8 | 13 | **8** |
@@ -97,14 +106,14 @@ backlogs, the burndown and the EVM baseline all use.
 | US21 | `rule_length` | Saaket | 3/5/8/5 | 8 | **5** |
 | US22 | `rule_params` | Saaket | 3/2/5/3 | 5 | **3** |
 | US23 | `rule_comment_ratio` | Saaket | 5/3/5/8 | 8 | **5** |
-| US24 | `rule_line_length` | Saaket | 2/3/5/3 | 5 | **3** |
+| US24 | `rule_line_length` | Saaket | 2/3/5/3 | 5 | **5** |
 | US25 | `rule_duplication` | Saaket | 8/13/8/5 | 13 | **8** |
 | US26 | `classify_severity` | Saaket | 5/3/5/3 | 5 | **5** |
 | US27 | `combine_severities` | Saaket | 3/5/2/3 | 5 | **3** |
 | US28 | `weighted_penalty` | Harshita | 5/3/8/5 | 8 | **5** |
 | US29 | `score_from_issues` | Harshita | 8/13/8/5 | 13 | **8** |
 | US30 | `grade_band` | Harshita | 3/2/5/3 | 5 | **3** |
-| US31 | `compare_scores` | Harshita | 5/8/5/3 | 8 | **5** |
+| US31 | `compare_scores` | Harshita | 5/8/5/3 | 8 | **8** |
 | US32 | `trend_direction` | Harshita | 3/5/2/3 | 5 | **3** |
 | US33 | `serialise_report` | Harshita | 5/8/5/8 | 8 | **5** |
 | US34 | `parse_record_line` | Harshita | 8/5/13/8 | 13 | **8** |
@@ -123,13 +132,13 @@ straight move would have left two members with only two stories in Sprint 3.
 
 | Member | Before swaps | After swaps | Stories |
 |---|---|---|---|
-| Gunjan | **46** | 9 |
-| Kasam | **50** | 9 |
-| Saaket | **45** | 9 |
-| Harshita | **45** | 9 |
+| Gunjan | 36 | **46** | 9 |
+| Kasam | 60 | **55** | 9 |
+| Saaket | 42 | **47** | 9 |
+| Harshita | 58 | **48** | 9 |
 | **Total** | **196** | **196** | **36** |
 
-Spread fell from 18 points to 9. Ownership is therefore per **function**, not per module:
+Spread fell from 24 points to 9. Ownership is therefore per **function**, not per module:
 Saaket owns US11 inside `core/complexity.py`, and Gunjan owns US36 inside
 `core/storage.py`.
 

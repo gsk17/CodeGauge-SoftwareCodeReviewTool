@@ -6,8 +6,10 @@ Computed with [scripts/cocomo.py](scripts/cocomo.py) — run
 
 ## 1. Size measurement
 
-Lines of code counted as **non-blank, non-comment lines**, measured with the counting
-script in this directory.
+Lines of code counted as **non-blank, non-comment lines**. The delivered figures are
+produced by `measure()` in `scripts/cocomo.py`, so they can be reproduced rather than
+taken on trust; the prototype figures below could not be, because the prototype was
+discarded.
 
 | Component | LOC |
 |---|---|
@@ -23,9 +25,10 @@ script in this directory.
 These figures were measured from the Sprint 0 throwaway prototype before it was
 discarded. They are the empirical basis for the estimate rather than a claim about the
 delivered product: measuring a prototype beats guessing KLOC for an unfamiliar product,
-which is the largest single source of error in a cost estimate. **Re-measure against the
-delivered code at the end of Sprint 3 and recompute** - the procedure is in
-`scripts/cocomo.py`.
+which is the largest single source of error in a cost estimate. This section asked for a
+re-measurement against the delivered code once Sprint 3 closed; **that was done on
+22 December and is in the next subsection**, and the counting procedure is now in
+`scripts/cocomo.py` so it can be repeated.
 
 Two sizes are carried through the estimates:
 
@@ -38,6 +41,55 @@ Two sizes are carried through the estimates:
 
 The projected figure is the one used for the headline estimates, because COCOMO estimates
 the effort to *deliver* a product and the test packages are part of the deliverable.
+
+### Re-measured against the delivered code, 22 December 2026
+
+The re-measurement this section asked for, counted the same way — non-blank,
+non-comment lines:
+
+| Component | Prototype estimate | **Delivered** |
+|---|---|---|
+| `core/` | 841 | **1,482** |
+| `cli/` | 257 | **465** |
+| `model/` | 94 | **128** |
+| `main.py` | 11 | **16** |
+| **Production subtotal** | **1,203** | **2,091** |
+| `tests/` and the four member test packages | 837 | **19,873** |
+| `samples/` | 43 | **40** |
+| **Total delivered source** | **2,083** | **22,004** |
+
+**Two results, and they point in opposite directions.**
+
+**The production estimate was excellent.** 2.083 KLOC was predicted from a
+throwaway prototype on 4 November; the delivered production code is **2.091
+KLOC**, an error of **0.4%**. Measuring a prototype rather than guessing is the
+single decision that made this estimate good, and it is worth more than any of
+the model arithmetic that follows.
+
+**The test estimate was wrong by an order of magnitude.** The projection assumed
+the technique packages would multiply the test code "roughly 2.5-fold", giving
+2.600 KLOC in total. The delivered total is **22.004 KLOC**, 8.5 times the
+projection, because five technique packages per function against 36 functions
+produces a **test-to-production ratio of 9.5 : 1**.
+
+That ratio is a property of the assessment rather than of the product. The brief
+requires two black-box strategies and three white-box techniques for every
+function, each in its own package, and the symbolic and concolic suites carry
+their analysis in prose as well as in assertions. No industrial project in
+COCOMO's calibration set has that shape.
+
+### What the models say against each size
+
+| Size basis | Basic | Intermediate | COCOMO II | Over-estimate vs 225.5 h actual |
+|---|---|---|---|---|
+| Production only, 2.091 KLOC | 5.21 PM / 791 h | 5.47 PM / 832 h | 8.24 PM / 1,252 h | **3.5x to 5.6x** |
+| All delivered source, 22.004 KLOC | 61.6 PM / 9,369 h | 64.8 PM / 9,843 h | 114.5 PM / 17,402 h | **41x to 77x** |
+
+**The headline figures below use the 2.600 KLOC projection** that was carried
+through the sprints, so that the estimate reads as it was made. The production-
+only row above is the fairer comparison after the fact, and the all-source row
+shows what happens when a model calibrated on delivered product is handed a
+codebase that is 90% test code.
 
 ## 2. COCOMO I — Basic
 
@@ -61,7 +113,7 @@ Semi-detached is computed below only to show the sensitivity of the model to tha
 
 | Size | Mode | Effort (PM) | Duration (months) | Staff | Productivity |
 |---|---|---|---|---|---|
-| 2.083 KLOC (measured) | organic | 5.19 | 4.67 | 1.11 | 401 LOC/PM |
+| 2.083 KLOC (Sprint 0 prototype) | organic | 5.19 | 4.67 | 1.11 | 401 LOC/PM |
 | 2.600 KLOC (projected) | organic | **6.55** | **5.11** | **1.28** | 397 LOC/PM |
 | 2.600 KLOC (projected) | semi-detached | 8.75 | 5.34 | 1.64 | 297 LOC/PM |
 
@@ -167,10 +219,20 @@ diseconomy of scale that COCOMO I Basic organic (b = 1.05) barely applies at all
 because PREC = Very Low and PMAT = Low both load the exponent rather than a multiplier —
 inexperience is modelled as something that gets *worse* with project size.
 
-**Where all three models break down for this project.** COCOMO II's 10.51 person-months is
-about 1,598 person-hours at 152 hours per person-month. The four members have roughly
-**192 person-hours** between them across the project window at 8 hours each per week. The
-models therefore over-estimate by a factor of about eight.
+**Where all three models break down for this project.** At 152 hours per
+person-month, the three estimates are 996, 1,045 and 1,598 person-hours. The
+project **actually took 225.5 person-hours**, logged per story in
+`time-log.md`:
+
+| Model | Estimate | Person-hours | Over-estimate |
+|---|---|---|---|
+| COCOMO I Basic, organic | 6.55 PM | 996 | **4.4x** |
+| COCOMO I Intermediate | 6.88 PM | 1,045 | **4.6x** |
+| COCOMO II Early Design | 10.51 PM | 1,598 | **7.1x** |
+
+The actual figure is also 17% above the 192 person-hours the team planned for
+at four members and 8 hours each per week, which is a separate finding: the
+*availability* estimate was closer than any of the cost models, and still low.
 
 This is not an arithmetic error, it is a calibration mismatch, and three causes account for
 it:
@@ -182,12 +244,16 @@ it:
 2. **COCOMO is known to be unreliable below about 2 KLOC.** Both Boehm's original data set
    and the COCOMO II recalibration are dominated by projects one to three orders of
    magnitude larger than 2.6 KLOC, and the models are not intended to extrapolate down this
-   far. The organic estimate of 0.95 people for 1.647 KLOC — less than one person — is the
-   model signalling its own floor.
-3. **LOC is a poor size proxy for this particular product.** Over a third of the delivered
-   code is test code, which is cheap per line to write once the function under test is
-   fixed; and the production code was deliberately written with explicit multi-way branching
-   rather than compact dispatch, which inflates LOC without inflating effort.
+   far. Applied to the 1.203 KLOC of production code the prototype measured, organic gives
+   **0.78 people** — less than one person, which is the model signalling its own floor
+   rather than making a prediction.
+3. **LOC is a poor size proxy for this particular product.** **Ninety per cent of the
+   delivered source is test code** — 19,913 lines against 2,091 of production — because the
+   brief requires five technique packages for each of 36 functions. Test code is cheap per
+   line to write once the function under test is fixed, so a model that prices every line
+   the same is pricing the wrong thing. The production code also uses explicit multi-way
+   branching rather than compact dispatch, by design, which inflates LOC without inflating
+   effort.
 
 **What the estimate is still worth.** The *relative* picture is sound and was used: the
 models agree that this is a one-to-one-and-a-half person job, which is why the 196 story

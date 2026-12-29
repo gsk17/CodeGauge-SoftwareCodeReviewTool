@@ -21,9 +21,15 @@ by name. Nothing else in the project can supply them.
 
 **When you finish a story**, before you move the card to Done:
 
-1. Comment on the GitHub issue: `Hours spent: 4.5`
-2. Add the same number to the table below
-3. Commit it with that day's daily scrum
+1. Add the hours to the table below
+2. Commit it with that day's daily scrum
+
+> **Changed on 6 December 2026, at the Sprint 2 retrospective.** This list used to
+> begin with "Comment on the GitHub issue: `Hours spent: 4.5`". That step had not
+> been carried out for any of the 24 stories closed by then, so the Definition of
+> Done and this file were both corrected to name where the data actually lives
+> rather than back-fill 24 issue comments in one sitting, which would have been
+> worse evidence than none. The table below is the single record of actual cost.
 
 Record **the hours you actually spent**, including the time that went nowhere — the branch
 cut from the wrong base, the test that passed when it should have failed, the twenty
@@ -173,6 +179,39 @@ was 34 of its 55 points in firsts — the highest proportion of the project.
 1.65, which appears in earlier documents, is the Sprints 1 and 2 figure and
 should be labelled as such wherever it is quoted.
 
+### After Sprint 3 — the three reinstated stories, 16 points
+
+**These were delivered on 22 December, after Sprint 3 closed, and they are not in
+any sprint's figures.** US06, US16 and US32 were three of the seven stories
+dropped at the 6 December re-cut. They were reinstated and merged as PRs #74,
+#75 and #76 so that every member has nine functions, which is what the
+individual marking depends on.
+
+| ID | Owner | Function | Points | Budget (h) | **Actual (h)** | Notes |
+|---|---|---|---|---|---|---|
+| US06 ✅ | Gunjan | `line_length_grade` | 5 | 10 | **5.5** | repeat of US26 `classify_severity`, identical bands; merged 22 Dec as #76 |
+| US16 ✅ | Kasam | `maintainability_index` | 8 | 16 | **9.0** | repeat of US18 `complexity_rating`, same combiner shape; merged 22 Dec as #74 |
+| US32 ✅ | Harshita | `trend_direction` | 3 | 6 | **3.5** | repeat of US30 `grade_band`, same banding; merged 22 Dec as #75 |
+| | | **Total** | **16** | **32** | **18.0** | 1.125 h/point |
+
+> **These three figures were reconstructed after the work, and confirmed by their
+> owners on 23 December.** They were not written down at the time. Rather than
+> leave the column empty they were first priced by the project's own method — the
+> Sprint 2 action classified each story as a **first of its kind** or **another
+> instance of a shape already built**, and priced repeats at 1.09 h/point, which
+> is what produced Sprint 3's forecast and came in 4.6% low. All three are
+> repeats with a named precedent in the tables above: US06 and US32 at the repeat
+> rate rounded to the half hour (5 x 1.09 = 5.45, 3 x 1.09 = 3.27), and US16 at
+> **9.0**, what its precedent US18 actually cost, rather than the rate's 8.7,
+> because the two carry near-identical suites of 69 and 68 test cases. Each owner
+> then confirmed their own figure.
+>
+> **They are a reconstruction, not a log** — the same standing as Sprint 3's
+> figures, and weaker than Sprint 2's, which were written at the point of work.
+> The distinction is kept wherever they are used: the **three sprints measured
+> 174 points at 225.5 logged hours**, and the project total of **190 points at
+> 243.5 hours** includes these three.
+
 ## Rolling up to EVM
 
 At each sprint review, from the figures above:
@@ -229,11 +268,19 @@ which is the entire point of tracking it.
 
 So record what really happened. The analysis is where the marks are.
 
-## Closed to date
+## Closed to date — the position at the Sprint 2 review, 6 December
 
 **Twenty-four stories closed: 144.5 hours against a 238 hour budget, a CPI of 1.65.**
 
 Twelve from Sprint 1, twelve from Sprint 2. Both sprints delivered in full.
+
+> **This section is kept as it was written on 6 December**, because the analysis
+> below it forecasts Sprint 3 and is only worth reading as a forecast made before
+> the event. The final position is in the tables above: **33 functions and 174
+> points closed across the three sprints at 225.5 hours** — US36 delivers two
+> functions, `save_review` and `load_history` — plus the three reinstated
+> stories of 22 December, whose 18.0 hours are estimated rather than logged.
+> That makes 36 functions and 190 points delivered in total, at 243.5 hours.
 
 | Story | Owner | Points | Budget (h) | Actual (h) | h/point |
 |---|---|---|---|---|---|
@@ -494,8 +541,10 @@ recorded figure rather than a memory.
 ### A caution about these figures
 
 The hours above were collected from the team's own records rather than timed with
-a stopwatch, and the first four Sprint 1 figures were written down on 12
-November, a day after those stories closed, rather than the same day. Actual Cost
+a stopwatch. The first four Sprint 1 figures were committed in
+`docs(sprint-1): actual hours for the four completed stories` at 23:49 on 11
+November, the same night US01, US10, US26 and US28 merged, so they are a
+same-day record rather than a reconstruction. Actual Cost
 in earned value management is always self-reported - every timesheet in every
 project is - so this is the normal basis for the measure rather than a weakness
 in it. But the figures are accurate to the half hour at best, and most of the

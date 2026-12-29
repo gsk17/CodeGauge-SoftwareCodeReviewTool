@@ -13,6 +13,7 @@ may import it.
 """
 
 import csv
+import datetime
 import os
 import sys
 
@@ -36,7 +37,27 @@ def read_sprint(sprint):
             if row["sprint"] == sprint:
                 rows.append((row["date"], int(row["remaining_points"])))
     rows.sort()
-    return rows
+    return _working_days(rows)
+
+
+def _working_days(rows):
+    """Drop interim weekend sessions, keeping the sprint's numbered days.
+
+    A sprint runs Monday to Friday over two weeks and is reviewed on the final
+    Sunday, so the last row is legitimately a weekend date and every other
+    weekend row is an unplanned session. Sprint 1 recovered a lost Friday on
+    Sunday 15 November and Sprint 3 closed US39 on Saturday 19 December; both
+    are recorded in `burndown-and-velocity.md` as unnumbered rows, and the day
+    numbering here has to agree with that table rather than shift by one.
+    """
+    kept = []
+    for index, (date, remaining) in enumerate(rows):
+        last = index == len(rows) - 1
+        weekend = datetime.date(*[int(part) for part in date.split("-")]).weekday() >= 5
+        if weekend and not last:
+            continue
+        kept.append((date, remaining))
+    return kept
 
 
 def ideal_line(committed):

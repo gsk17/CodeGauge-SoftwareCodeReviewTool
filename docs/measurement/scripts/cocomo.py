@@ -1,7 +1,99 @@
-"""COCOMO I (Basic and Intermediate) and COCOMO II estimates for the project."""
+"""COCOMO I (Basic and Intermediate) and COCOMO II estimates for the project.
 
-KLOC_NOW = 2.083          # measured: production + test + sample code
-KLOC_FINAL = 2.600        # projected once the per-technique test packages exist
+Run from the repository root:  python docs/measurement/scripts/cocomo.py
+
+It measures the delivered code first and then applies the models, so every size
+figure in `cocomo.md` is reproducible rather than copied. The Sprint 0 prototype
+figures are kept as constants because the prototype was discarded and cannot be
+re-measured; they are the basis on which the original estimate was made.
+"""
+
+import io
+import os
+
+#: measured from the Sprint 0 throwaway prototype on 4 November 2026
+KLOC_PROTOTYPE = 2.083    # production + test + sample code
+KLOC_PROJECTED = 2.600    # projected once the per-technique test packages exist
+
+#: the figures the original estimates were computed against
+KLOC_NOW = KLOC_PROTOTYPE
+KLOC_FINAL = KLOC_PROJECTED
+
+#: directories that are not delivered source
+#: not delivered source: build artefacts, documentation, and the Sprint 0
+#: helper tooling in `scripts/`, which the team did not use and does not ship
+SKIP = {".git", "__pycache__", ".idea", "htmlcov", "docs", ".pytest_cache",
+        "scripts"}
+
+PRODUCTION = ("core/", "cli/", "model/", "main.py")
+
+
+def count_lines(path):
+    """Non-blank, non-comment lines in one file - the COCOMO counting rule."""
+    total = 0
+    for raw in io.open(path, encoding="utf-8"):
+        stripped = raw.strip()
+        if stripped and not stripped.startswith("#"):
+            total = total + 1
+    return total
+
+
+def measure_components(root="."):
+    """LOC per component, as the table in cocomo.md section 1 reports them."""
+    parts = {"core/": 0, "cli/": 0, "model/": 0, "main.py": 0,
+             "samples/": 0, "tests/": 0, "member test packages": 0}
+    for folder, dirs, names in os.walk(root):
+        dirs[:] = [d for d in dirs if d not in SKIP]
+        for name in names:
+            if not name.endswith(".py"):
+                continue
+            path = os.path.join(folder, name)
+            rel = os.path.relpath(path, root).replace(os.sep, "/")
+            lines = count_lines(path)
+            for key in ("core/", "cli/", "model/", "samples/", "tests/"):
+                if rel.startswith(key):
+                    parts[key] = parts[key] + lines
+                    break
+            else:
+                if rel == "main.py":
+                    parts["main.py"] = parts["main.py"] + lines
+                elif "/test/" in rel:
+                    parts["member test packages"] += lines
+    return parts
+
+
+def measure(root="."):
+    """(production LOC, test and sample LOC) over the delivered tree."""
+    production = other = 0
+    for folder, dirs, names in os.walk(root):
+        dirs[:] = [d for d in dirs if d not in SKIP]
+        for name in names:
+            if not name.endswith(".py"):
+                continue
+            path = os.path.join(folder, name)
+            rel = os.path.relpath(path, root).replace(os.sep, "/")
+            lines = count_lines(path)
+            if any(rel == p or rel.startswith(p) for p in PRODUCTION):
+                production = production + lines
+            else:
+                other = other + lines
+    return production, other
+
+
+if __name__ == "__main__":
+    prod, rest = measure()
+    print("=== Size measured from the delivered code ===")
+    print("  production (core, cli, model, main) : %5d LOC = %.3f KLOC" % (prod, prod / 1000.0))
+    print("  tests, samples and shared fixtures  : %5d LOC = %.3f KLOC" % (rest, rest / 1000.0))
+    print("  total delivered source              : %5d LOC = %.3f KLOC" % (prod + rest, (prod + rest) / 1000.0))
+    print("  Sprint 0 prototype, for comparison  : %.3f KLOC production, %.3f projected total"
+          % (1.203, KLOC_PROTOTYPE))
+    print("  test-to-production ratio            : %.1f : 1" % (rest / float(prod)))
+    print()
+    print("  per component, as section 1 of cocomo.md reports it:")
+    for name, lines in measure_components().items():
+        print("    %-24s %6d" % (name, lines))
+    print()
 
 
 def basic(kloc, a, b, c, d, label):

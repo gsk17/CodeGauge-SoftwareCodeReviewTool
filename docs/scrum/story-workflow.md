@@ -124,7 +124,11 @@ decline GitHub's offer to delete it.
 
 ## 10. Close the story
 
-- Log the hours you spent as a comment on the issue — this is the EVM actual cost.
+- Add the hours you spent to [../measurement/time-log.md](../measurement/time-log.md) —
+  this is the EVM actual cost. *(Corrected 6 December 2026: this step used to say "log
+  the hours as a comment on the issue", which had not been done for any of the 24 stories
+  closed by then. The Definition of Done was amended at the Sprint 2 retrospective to name
+  the file where the data actually lives.)*
 - Set the issue's end date and close it.
 - Move the card to **Done**.
 - Report the new remaining-points total at the next stand-up:

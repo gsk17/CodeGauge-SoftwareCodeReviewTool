@@ -8,6 +8,22 @@ Each entry records **what was discussed, what was decided, and who owns it** —
 not a transcript. A decision with no owner and no check date is not a decision,
 so every outcome below carries both.
 
+**This file is not the complete minute book.** It holds the three events that
+have no record of their own, and summarises two that do. Every Scrum event in
+the project is recorded somewhere tracked; this is the map:
+
+| Event | Where the record is |
+|---|---|
+| Sprint 1 planning, 9 Nov | [sprint-0-notes.md](sprint-0-notes.md), "Sprint 1 planning decisions" |
+| Sprint 1 review, 24 Nov | [sprint-1-review.md](sprint-1-review.md) — summarised below |
+| Sprint 1 retrospective, 24 Nov | [sprint-1-retrospective.md](sprint-1-retrospective.md) — summarised below |
+| Sprint 2 planning, 23 Nov | **below, and only here** |
+| Sprint 2 review, 6 Dec | [sprint-2-review.md](sprint-2-review.md) |
+| Sprint 2 retrospective, 6 Dec | [sprint-2-retrospective.md](sprint-2-retrospective.md) |
+| Sprint 3 planning, 7 Dec | [sprint-3-backlog.md](sprint-3-backlog.md), which is the agreed outcome |
+| Sprint 3 review, 19 Dec | [sprint-3-review.md](sprint-3-review.md) |
+| Sprint 3 retrospective, 19 Dec | [sprint-3-retrospective.md](sprint-3-retrospective.md) |
+
 ---
 
 ## Sprint 2 planning — Monday 23 November 2026
@@ -141,7 +157,7 @@ phrased in terms of functions delivered, not end-to-end behaviour.**
 
 **The pair of indices was the main discussion.** SPI of exactly 1.00 with a CPI
 of 1.70 has one reading: the schedule was met, so capacity was not the
-constraint, and the hours came in 40% under, so **the rate was wrong**. It is
+constraint, and the hours came in 41% under, so **the rate was wrong**. It is
 not evidence that the team is fast.
 
 An SPI of exactly 1.00 was also noted as something not to over-read. It is 1.00

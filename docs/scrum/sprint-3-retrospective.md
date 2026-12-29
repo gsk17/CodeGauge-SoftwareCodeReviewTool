@@ -172,7 +172,7 @@ the forecast was for, even though its cost side cannot yet be checked.
 | # | Action | Owner |
 |---|---|---|
 | 1 | Enter actual hours for all nine stories; replace the stale 77-point table in `time-log.md` | all four |
-| 2 | Answer the `time-full.md` provenance question so Actual Cost has one source | all four |
+| 2 | ~~Answer the `time-full.md` provenance question so Actual Cost has one source~~ — **done 23 December**: `time-full.md` deleted, `time-log.md` is the single source | all four |
 | 3 | Decide how Gunjan, Kasam and Harshita each reach nine functions — a dropped story reinstated, or a defect fix counted as one | all four |
 | 4 | Record Defects 10–12 in `README.md` | Gunjan |
 | 5 | Scope the `classify_line` fix and estimate its blast radius before agreeing it | Gunjan |

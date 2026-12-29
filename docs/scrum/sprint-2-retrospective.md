@@ -155,6 +155,13 @@ trusting the memory is what caught it. The lines exist:
 | 45 | *The issue is closed and the board card moved to Done.* | **No** for US31 and US33 |
 | 53 | *The burndown data has a row for every working day.* | **No** — `burndown-data.csv` stopped at day 1 |
 
+> **Note added 23 December.** `time-full.md`, named in the row above and below,
+> no longer exists. It was deleted once the provenance question it raised was
+> settled: it was untracked, had no commit history and marked 39 of its 40 rows
+> `est.`, so it could not evidence point-of-work logging. Actual Cost now has a
+> single source, [time-log.md](../measurement/time-log.md). The rows above are
+> left as they were written on 6 December.
+
 So the problem is worse than a missing rule and easier to fix: **we have a
 thirteen-item per-story checklist that nobody walks.**
 

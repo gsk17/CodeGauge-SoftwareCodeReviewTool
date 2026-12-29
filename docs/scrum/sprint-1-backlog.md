@@ -26,8 +26,18 @@ A file can be scanned into per-function records, its complexity measured, the fi
 
 ## Progress
 
-4 of 12 stories done, 18 of 56 points, as at 11 November 2026. Daily figures in
+**Final: 12 of 12 stories done, 56 of 56 points. Nothing carried.** All twelve
+merged by Friday 20 November, one working day inside the sprint, and the
+increment was tagged `v0.1.0`. The figures are in
+[sprint-1-review.md](sprint-1-review.md); the daily line is in
 [../measurement/burndown-and-velocity.md](../measurement/burndown-and-velocity.md).
+
+> **The Status, Start and End columns above were last updated on 11 November**,
+> when 4 of 12 stories and 18 of 56 points were done, and they are left at that
+> snapshot rather than back-filled. The dates in them are the dates planned at
+> sprint planning, so editing them now would replace a plan with an outcome and
+> lose the comparison. What actually happened, day by day, is in the burndown
+> and in the daily scrum log, both of which were written as the sprint ran.
 
 ## Capacity per member
 

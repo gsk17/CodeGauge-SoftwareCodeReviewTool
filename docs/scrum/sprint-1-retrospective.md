@@ -87,7 +87,7 @@ retrospective that records nothing to improve is evidence of nothing.
 ### 3.1 The hours-per-point rate is wrong by 70%, and the reason is not what we first thought
 
 **CPI 1.70, SPI 1.00** (projected at close). Delivered exactly what was
-committed, on time, in 40% fewer hours than budgeted. That is an estimate that
+committed, on time, in 41% fewer hours than budgeted. That is an estimate that
 was too generous, not fast work.
 
 The first reading, after five stories, was that the cost is mostly **fixed

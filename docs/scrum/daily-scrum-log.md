@@ -3,6 +3,23 @@
 One entry per member per working day, written at the fifteen-minute stand-up and
 committed the same day. Sprint 1 runs 9–22 November 2026.
 
+Two conventions, so the dates in this file can be reconciled with the sprint
+backlogs and the burndown:
+
+- **"day N" is the same day N the burndown uses.** Day 0 is the sprint planning
+  day, day 1 the first development day, day 9 the last working day. Sprint 1 adds
+  a day 10, Sunday 22 November, because the sprint was defined as running to its
+  planned review.
+- **Two planning days carry no stand-up entry**: Monday 9 November (Sprint 1) and
+  Monday 7 December (Sprint 3). Both were spent on planning rather than
+  development — for Sprint 1 the repository, the board and the twelve issues were
+  created that day — and in each case the next day's entry reports the work under
+  "Yesterday". Sprint 2 did hold a stand-up on its planning day and it is recorded
+  here as day 0 (23 November).
+
+Sessions outside the working week are labelled rather than numbered: the unplanned
+Sunday session of 15 November and the recovery session of Saturday 19 December.
+
 ---
 
 ## 2026-11-10 (Sprint 1, day 1)

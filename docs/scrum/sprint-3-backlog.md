@@ -39,6 +39,21 @@ have the review saved and read back after a restart.
 | US36b | Harshita | As a reviewer I want my review history read back so that past reviews are available after a restart | 8 | `load_history` | To do | 11 Dec | 15 Dec |
 | US39 | Saaket | As a reviewer I want a text menu so that I can review files, change thresholds and see my history without editing code | 5 | `run()` | To do | 16 Dec | 18 Dec |
 
+
+## Outcome
+
+**9 of 9 stories done, 55 of 55 points. Nothing carried.** The review was brought
+forward a day to Saturday 19 December because everything was closed, with the
+suite at 1997 tests and 747 statements at 100%. Tagged `v0.3.0`. The hours
+forecast below was the first in the project built from measured rates: **77.4
+forecast against 81.0 actual, 4.6% low**. Figures in
+[sprint-3-review.md](sprint-3-review.md).
+
+> **The Status, Start and End columns above are as agreed at planning on
+> 7 December and were not updated as stories closed**, the same convention as
+> Sprints 1 and 2. They are the plan; the burndown and the daily scrum log are
+> the record of what happened.
+
 ## Capacity per member
 
 | Member | Stories | Points | Forecast hours |
@@ -237,6 +252,13 @@ happening and the story closing — `docs/measurement/time-full.md` is untracked
 has no commit history, and marks 39 of its 40 rows `est.`, so it cannot
 currently evidence point-of-work logging. To be resolved before the hardening
 week.
+
+> **Resolved 23 December.** `time-full.md` was deleted. Keeping two files that
+> each claimed to be the Actual Cost source was the problem, and the one with no
+> commit history and 39 estimated rows was the one to drop.
+> [time-log.md](../measurement/time-log.md) is now the single record, and the
+> provenance is its own commit history — which `burndown-and-velocity.md` already
+> relies on for the same purpose.
 
 ## Increment
 

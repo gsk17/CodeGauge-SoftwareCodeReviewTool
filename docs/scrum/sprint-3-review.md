@@ -220,14 +220,30 @@ carries the action.
 | 2 | Scope the `classify_line` fix: docstrings as comments, and prose excluded from boolean-operator counting. Estimate the blast radius across the seven suites before agreeing it | Gunjan | hardening week |
 | 3 | Decide whether the continuation-line nesting fault is fixed or documented as a known limitation | Kasam | hardening week |
 | 4 | ~~Enter actual hours for all nine Sprint 3 stories, and replace the stale 77-point table~~ — done at this review | all four | ✅ |
-| 5 | Answer the `time-full.md` provenance question, open since 11 December, so Actual Cost has one defensible source | all four | 21 Dec |
+| 5 | ~~Answer the `time-full.md` provenance question, open since 11 December, so Actual Cost has one defensible source~~ — **resolved 23 December**: `time-full.md` was deleted. It was untracked, marked 39 of its 40 rows `est.`, and contradicted `time-log.md` on every total. `time-log.md` is now the single source of Actual Cost, and its commit history is the provenance | all four | ✅ |
 | 6 | Decide how each of the three members reaches nine functions: a dropped story reinstated, or a defect fix counted | all four | 21 Dec |
 | 7 | Correct issue #68, still assigned to `gsk17` with label `m1` although US39 is Saaket's | Gunjan | 20 Dec |
 | 8 | Add a ceiling to `Thresholds.validate`: `comment_ratio_min = 150` is accepted and satisfiable by no file | Saaket | hardening week |
 | 9 | Replace the fabricated Sprint 3 data in `docs/cmmi/level2-audit.md:124` with the real figures, which now exist | Harshita | hardening week |
 | 10 | Track `docs/design/plans/2026-11-04-code-review-tool.md`, and correct its calendar to agree with `scripts/stories.tsv` | Gunjan | hardening week |
 
-## 9. Increment
+## 9. Board screenshot
+
+Saved to `docs/scrum/sprint3-board.png`, filtered to `sprint:"Sprint 3"`, with
+every column empty except Done.
+
+**The Done column shows 11 items, not the 9 stories this sprint committed, and
+the difference is deliberate.** Sprint 3's nine stories are eight GitHub issues:
+US36 is one issue, #32, delivering two functions as US36a and US36b. The other
+three cards are US06 (#33), US16 (#36) and US32 (#30), the stories reinstated on
+22 December after this review. They carry the Sprint 3 field on the board because
+that is where the board groups the last of the work, but they are **not part of
+the 55 points**, and the figures in section 3 exclude them. The 16 points they
+carry are accounted for separately in
+[../measurement/time-log.md](../measurement/time-log.md) and
+[../measurement/evm.md](../measurement/evm.md).
+
+## 10. Increment
 
 `main` at `9dfdb5e`, 1997 tests passing, 747 statements at 100% statement
 coverage, nine pull requests merged this sprint as merge commits with the
@@ -237,7 +253,7 @@ three-commit history intact behind each.
 across `core/`, `cli/` and `model/`; nothing in the committed scope of any of
 the three sprints is unfinished.
 
-## 10. What remains before submission
+## 11. What remains before submission
 
 The report (≤5000 words) and the video, scheduled 28 December – 3 January, plus
 the hardening items above. The `README.md` collaborator placeholder at line 67

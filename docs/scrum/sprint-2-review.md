@@ -225,7 +225,7 @@ git push origin v0.2.0
 
 ## 10. Board screenshot
 
-Saved to `docs/measurement/board-sprint2.png`, showing the twelve stories, their
+Saved to `docs/scrum/sprint2-board.png`, showing the twelve stories, their
 owners, and their start and end dates.
 
 **Taken after a correction.** On the morning of 4 December the board showed

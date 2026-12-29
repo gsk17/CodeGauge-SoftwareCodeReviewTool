@@ -58,17 +58,30 @@ can recover.
 - [ ] Every story in the sprint backlog is either Done or explicitly carried over, with
       the carry-over recorded in the retrospective.
 - [ ] The full suite is green and project coverage is at least 85%.
-- [ ] The daily scrum log has an entry for every working day of the sprint.
+- [ ] The daily scrum log has an entry for every working day of the sprint on which a
+      stand-up was held. Across the three sprints the two working days without one are
+      the planning days of Sprints 1 and 3, Monday 9 November and Monday 7 December;
+      Sprint 2 did hold one on its planning day. The conventions are recorded at the
+      top of `daily-scrum-log.md`.
 - [ ] The burndown data has a row for every working day.
 - [ ] Velocity is recorded, and the EVM row (PV, EV, AC, CV, SV, CPI, SPI, EAC) computed.
 - [ ] The increment is tagged `v0.<sprint>.0`.
 - [ ] Sprint review and retrospective notes are written and committed.
-- [ ] A board screenshot is saved to `docs/measurement/board-sprint<N>.png`.
+- [ ] A board screenshot is saved to `docs/scrum/sprint<N>-board.png`.
 - [ ] CMMI Level 2 evidence rows touched by the sprint are filled in.
 
 ## Per release (submission)
 
-- [ ] All 36 stories Done, with roughly equal points per member.
+- [ ] Every story in the final scope is Done, with an equal number of functions per
+      member. *(Amended at the Sprint 3 close, 19 December 2026: this line previously
+      read "All 36 stories Done, with roughly equal points per member", which the
+      6 December re-cut made unachievable. US05, US25, US27 and US35 went back to the
+      product backlog and are still open; US37, US38 and US39 replaced them. The release
+      is **35 stories, 36 functions, 190 of the 196 points estimated at Sprint 0** —
+      Gunjan 38, Kasam 55, Saaket 44, Harshita 53. Points are no longer equal: the spread
+      is 17, against 9 after the Sprint 0 swaps. The measure the individual marking
+      actually depends on is **nine functions each**, and that is met by all four
+      members.)*
 - [ ] The zip uncompresses and opens in PyCharm on a Percy Gee lab machine with no error.
 - [ ] Every test package runs from the README's commands with no error.
 - [ ] Report under 5000 words, in the brief's structure, cover sheet signed by all four.

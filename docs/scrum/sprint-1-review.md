@@ -115,7 +115,7 @@ in [../measurement/charts/](../measurement/charts/).
 ### What the numbers say
 
 **SPI of 1.00 with a CPI of 1.70** is the clearest possible reading: the sprint
-delivered exactly what it committed, on time, using 40% fewer hours than
+delivered exactly what it committed, on time, using 41% fewer hours than
 budgeted. That is not fast work — it is an estimate that was too generous, and
 the full analysis is in [../measurement/time-log.md](../measurement/time-log.md).
 
@@ -174,7 +174,7 @@ with all twelve stories merged and nothing outstanding.
 
 ## 7. Board screenshot
 
-Saved to `docs/measurement/board-sprint1.png`, showing the 12 Sprint 1 stories,
+Saved to `docs/scrum/sprint1-board.png`, showing the 12 Sprint 1 stories,
 their owners, their story points and their start and end dates, with all 12 in
 the Done column.
 

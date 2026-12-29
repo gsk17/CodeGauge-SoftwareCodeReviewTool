@@ -64,15 +64,18 @@ practice, and discarding it afterwards is what the word "throwaway" means.
 | Risk | Assessment | Mitigation |
 |---|---|---|
 | The critical path needs 46 working days against roughly 41 available | ~7% confidence of finishing in the window ([pert.md](../measurement/pert.md) §6) | overlap the symbolic write-ups with the coverage work, which shortens the path to ~39.8 days; use F, G, K and L slack for blocked members |
-| 40 marks are individual, so one member falling behind cannot be covered by the others | high impact | equal equal within 5 points (46/55/47/48); per-member completion tracked in the burndown file; Definition of Done names the individual artifacts per story |
+| 40 marks are individual, so one member falling behind cannot be covered by the others | high impact | per-member totals equal within 9 points (46/55/47/48); per-member completion tracked in the burndown file; Definition of Done names the individual artifacts per story |
 | Technique directory names come from Lectures 8–10, not yet delivered | blocks the test package layout, not the code | `scripts/rename_test_packages.sh` parameterises them; confirm before Sprint 1 testing |
 | University usernames needed for package names; student numbers cannot be Python packages | blocks the test packages entirely | collect in the first lab session; the script now rejects a digit-leading name outright |
-| COCOMO over-estimates a project this small by roughly eightfold | affects the write-up, not the plan | discussed explicitly in `cocomo.md` §5 rather than presented as a prediction |
+| COCOMO over-estimates a project this small by roughly eightfold | affects the write-up, not the plan; **measured at the close as 4.4x, 4.6x and 7.1x against 225.5 actual hours**, so the Sprint 0 expectation was the right order and slightly high | discussed explicitly in `cocomo.md` §5 rather than presented as a prediction |
 
 ## Sprint 1 planning decisions
 
 - **Sprint length:** 2 weeks, as the brief requires a minimum of 1–2 weeks.
-- **Capacity:** 56 points, from 192 total across three sprints.
+- **Capacity:** 56 points for Sprint 1, out of the 196 agreed in planning poker across
+  the three sprints. The team's available *time* is a separate figure: about **192
+  person-hours**, four members at roughly 8 hours a week over six weeks, which is what
+  `cocomo.md` and `evm.md` measure the actual hours against.
 - **Sprint 1 goal:** a thin end-to-end thread through all four slices — a file can be
   scanned, measured, a rule raised against it and a score produced. Chosen over
   completing one member's slice first, so that integration risk surfaces in Sprint 1

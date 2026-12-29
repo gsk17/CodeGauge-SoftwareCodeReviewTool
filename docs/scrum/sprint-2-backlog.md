@@ -39,6 +39,19 @@ The rule set is complete and a review can be written to and read back from the h
 | US33 | Harshita | As a reviewer I want a report turned into text lines so that it can be stored without a database | 5 | `serialise_report` | To do | 26 Nov | 30 Nov |
 | US34 | Harshita | As a reviewer I want stored lines parsed back and corrupt ones rejected so that one bad line does not destroy my history | 8 | `parse_record_line` | To do | 01 Dec | 04 Dec |
 
+
+## Outcome
+
+**12 of 12 stories done, 63 of 63 points. Nothing carried.** The sprint closed on
+day 9 of 10, Friday 4 December, with the suite at 1305 tests and `core/` and
+`model/` at 100% of 401 statements. Tagged `v0.2.0`. Figures in
+[sprint-2-review.md](sprint-2-review.md).
+
+> **The Status, Start and End columns above are as agreed at sprint planning on
+> 23 November and were not updated as stories closed.** They are the plan, kept
+> for comparison against what happened; the record of what happened is the
+> burndown and the daily scrum log, both written as the sprint ran.
+
 ## Capacity per member
 
 | Member | Stories | Points |

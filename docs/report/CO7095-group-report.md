@@ -774,9 +774,9 @@ outcomes. Both exports reconcile to `docs/measurement/planning-poker.md` exactly
 
 In US15 the team decided cards of 5, 8, 5, 5 should be 8, not the average of the 4 cards.
 
-![Round 2, US15](../measurement/poker/Planning%20Poker/Round2/15.png)
+![Round 2, US15](../measurement/poker/Planning%20Poker/Round2/15.jpg)
 
-![Round 2, US16](../measurement/poker/Planning%20Poker/Round2/16.png)
+![Round 2, US16](../measurement/poker/Planning%20Poker/Round2/16.jpg)
 
 ---
 

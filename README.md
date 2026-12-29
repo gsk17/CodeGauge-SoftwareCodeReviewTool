@@ -1,15 +1,15 @@
 # CodeGauge
 
-A static code review tool for Python that measures complexity, flags quality issues and
-scores source files.
+A Python static code review tool to measure complexity, to flag quality issues and to
+score source files.
 
-CO7095 Software Measurement and Quality Assurance, 2026-27 Semester 1 — group assignment,
+CO7095 Software Measurement and Quality Assurance, Semester 1 2026-27 — group assignment,
 project **#17, Software Code Review Tool**.
 
-> **This README grows with the project.** Each phase adds a section; the
-> [update schedule](#readme-update-schedule) at the bottom says what to add when. Keep it
-> current — it is the first thing the marker reads, and the brief requires a detailed
-> README for the code marks.
+> This README will be extended as the project progresses. A section is added to each
+> phase, and the [update schedule](#readme-update-schedule) at the bottom indicates when to add what. Stay up to date — it is the
+> first thing the marker reads, and the short requires a detailed README for the code
+> marks.
 
 ---
 
@@ -33,21 +33,21 @@ and nothing carried over from any of them. CPI 1.70 / 1.61 / 1.36, SPI 1.00 thro
 SPI is 1.00 by construction when a sprint closes everything it commits, and the falling
 CPI is the mix of work rather than the pace: Sprint 3 was 34 of its 55 points in
 first-of-their-kind stories. 225.5 hours against 348 budgeted. `python main.py` is a
-working tool, and every member has covered nine functions. The four open stories — US25,
-US27, US05 and US35 — are in the product backlog and were never committed to a sprint.*
+working tool, and every member has covered nine functions. The four open stories (US25,
+US27, US05 and US35) are in the product backlog and not committed to a sprint.
 
 ## What it does
 
-CodeGauge reviews Python source files without running them. It reduces each function to a
-set of measurements — length, parameters, nesting depth, decision points, duplication —
-then applies configurable quality rules, grades each finding by how far past its limit it
-has gone, and reports a quality score out of 100 with a letter grade. Reviews are kept in a
-history file so a file's quality can be tracked over time.
+CodeGauge analyzes Python source files, but doesn't execute them. It translates each
+function into a set of measurements, like length, parameters, nesting depth, decision
+points, duplication, etc., and then applies a set of configurable quality rules, rates
+each violation by how much it exceeds the rule, and reports a quality score (out of 100)
+along with a letter grade. The review is stored in a history file and a file's quality can
+be monitored over time.
 
-Backend only, by design: a text menu is the entire front end and the history lives in a
-serialised text file. **No GUI, no database, no third-party runtime dependencies, and no
-use of the `ast` module** — analysis is line-based, using only techniques taught in the
-module.
+By design: the front end is a text menu, the history is stored in a serialised text file
+(backend only). No GUI, no database, no third-party runtime dependencies, and no use of
+the `ast` module — analysis is line-based, using only techniques taught in the module.
 
 ## Team
 
@@ -58,18 +58,19 @@ module.
 | Saaket | 269046020 | `ssl21` | `saaket-ssl` | rule engine, severity and the CLI | US11, US19, US21–US24, US26, US38, US39 | 44 |
 | Harshita | 269035432 | `hcg22` | `guduru0112` | scoring, history and persistence | US28–US34, US36a, US36b | 53 |
 
-**Nine functions each, 190 points across three sprints.** The story numbers are
-the ones delivered, which are not the ones planned at Sprint 0: the Sprint 2
-review on 6 December re-cut Sprint 3 from 77 points to 55, dropping seven
-stories and adding US37, US38 and US39 for the CLI. Three of the dropped
-stories — US06, US16 and US32 — were reinstated after the Sprint 3 review found
-they were the ninth story of three different members. The four still in the
-product backlog are US25, US27, US05 and US35.
+Nine functions each, **190 points delivered** — 174 across the three sprints and a further
+16 on 22 December. The story numbers are the ones delivered, which are not the ones
+planned at Sprint 0: the Sprint 2 review on 6 December re-cut Sprint 3 from 77 points to
+55, dropping seven stories and adding US37, US38 and US39 for the CLI. Three of the
+dropped stories (US06, US16 and US32) were restored following the Sprint 3 review, which
+determined that they were the ninth story of three different members. The remaining four
+are in the product backlog: US25, US27, US05 and US35.
 
-Each member owns a vertical slice, because the testing and research marks are assessed
-individually. The story numbers are not contiguous: after planning poker the per-member
-totals were uneven, so two same-sprint swaps were made to bring them closer together — US05 ↔ US36 and US20 ↔ US11. Ownership is therefore per
-function, not per module.
+Each member will have his/her own vertical slice, since the testing and research marks are
+awarded separately. The story numbers are not contiguous: After planning poker, the
+per-member totals were not even, so two swaps between same-sprint numbers were made to get
+them closer together: US05 ↔ US36, and US20 ↔ US11. Ownership is thus on a per function,
+rather than per module basis.
 
 **Repository:** https://github.com/gsk17/CodeGauge-SoftwareCodeReviewTool
 **Collaborators (module staff, write access):** `Fuxiang-hub`, `wly1007`,
@@ -77,16 +78,16 @@ function, not per module.
 
 ## Requirements
 
-- Python 3.9 or newer (developed and tested on 3.11). **Standard library only
-  at runtime** — the tool itself imports nothing outside it.
+- Python 3.9+ (tested and developed on 3.11). **Standard library only at runtime** — the
+  tool does not import anything from outside of it.
 - PyCharm — the project is developed and marked in PyCharm.
-- For the tests only: `pytest` and `coverage`. For the charts only:
-  `matplotlib`, which no module in `core/`, `cli/` or `model/` imports.
+- For the tests only: `pytest` and `coverage`. For the charts only: `matplotlib`, which no
+  module in `core/`, `cli/` or `model/` imports.
 
 ## Opening and running this submission
 
-Written for a Percy Gee lab machine, which has PyCharm and Python 3 and nothing
-else installed. Nothing here needs administrator rights.
+Written for a Python 3 and PyCharm installed Percy Gee machine. There is no need to have
+administrator rights here.
 
 ### 1. Unpack or clone
 
@@ -97,8 +98,8 @@ unzip CodeGauge-SoftwareCodeReviewTool.zip
 cd CodeGauge-SoftwareCodeReviewTool
 ```
 
-Or from GitHub, which has the full branch and pull-request history the brief
-asks for as development evidence:
+Or from GitHub, which is where the full history of the branch and pull-request is
+available, as the brief requires:
 
 ```bash
 git clone https://github.com/gsk17/CodeGauge-SoftwareCodeReviewTool.git
@@ -107,14 +108,14 @@ cd CodeGauge-SoftwareCodeReviewTool
 
 ### 2. Open it in PyCharm
 
-**File → Open**, choose the folder you just unpacked or cloned — the one
-containing `main.py` — and open it as a project. When PyCharm offers to create
-an interpreter, accept the system Python 3; no virtual environment is required,
-because the tool has no runtime dependencies.
+Open the folder that you just unpacked or cloned (where the main.py file is located) as a
+project by clicking File → Open. PyCharm will ask you to create an interpreter, agree to
+use the system Python 3; there are no runtime dependencies, so no virtual environment
+needs to be created.
 
-Mark the project root as the sources root if PyCharm has not done it already:
-right-click the top folder → **Mark Directory as → Sources Root**. That is what
-lets `import core.scanner` resolve from the test packages.
+If PyCharm does not do it for you, mark the project root as the sources root: right click
+on the top folder → Mark Directory as → Sources Root. That's why `import core.scanner` can
+be resolved from the test packages.
 
 ### 3. Install the two test tools
 
@@ -122,8 +123,8 @@ lets `import core.scanner` resolve from the test packages.
 python -m pip install --user pytest coverage
 ```
 
-`--user` writes into your own profile and needs no administrator rights. Only
-the tests need these; `python main.py` runs without them.
+You do not require administrative privileges to use `--user`. These are only required for
+the tests, but not for running `python main.py`.
 
 ### 4. Run the tool
 
@@ -140,7 +141,7 @@ in [Running it](#running-it) above, down to the score of 71 and grade B.
 python -m pytest -q
 ```
 
-Expected: **2219 passed**, in about twenty seconds. Then the coverage figure the
+Expected: **2219 passed**, in approximately 20 seconds. Next, the coverage figure the
 report quotes:
 
 ```bash
@@ -176,7 +177,7 @@ Choice: 1
 Path of the file to review: samples/bank_account.py
 ```
 
-The review of that file, exactly as the tool prints it:
+That file is reviewed, just as the tool prints it:
 
 ```
 =========================== CodeGauge review ===========================
@@ -195,9 +196,9 @@ Issues    : 4
 ========================================================================
 ```
 
-Every review is appended to `reviews.dat` and read back on the next run, so
-option 3 lists past reviews and a second review of the same file is compared
-with the last one:
+Each review is added to the file `reviews.dat`, and is re-read on the next iteration, so
+option 3 prints out past reviews and if you make another review of the same file, it will
+be compared to the previous review:
 
 ```
 Choice: 3
@@ -207,8 +208,8 @@ History: 2 reviews, 0 unreadable lines.
 Compared with the last review: UNCHANGED
 ```
 
-Option 2 changes a threshold for the rest of the session, and refuses a value
-no configuration should hold:
+Option 2 sets a threshold for the rest of the session; and denies a value no configuration
+should contain:
 
 ```
 Choice: 2
@@ -219,8 +220,8 @@ Rejected: '0' is not a usable value for 'param_limit'
 
 ### Sample files
 
-Four files in [samples/](samples/) cover the partitions a reviewer will want to
-see, and the tool's behaviour on each is pinned by the black-box suites:
+Four files in [samples/](samples/) represent the partitions that a reviewer would want to see, and the
+behaviour of the tool on each is fixed by the black-box suites:
 
 | File | What it is | Review |
 |---|---|---|
@@ -229,11 +230,10 @@ see, and the tool's behaviour on each is pinned by the black-box suites:
 | [no_functions.py](samples/no_functions.py) | module-level statements only | **100, grade A** — no function records, file counts still reported |
 | [empty_module.py](samples/empty_module.py) | zero bytes | **100, grade A** — no records, no issues, no crash |
 
-The comments in the samples are written with `#` rather than as docstrings, and
-deliberately so: the scanner counts a docstring line as code, which is
-[defect 15](#measuring-real-source--four-defects-found-on-15-december). A file
-meant to demonstrate a clean review must not depend on the defect it would
-otherwise trip, and saying so here is cheaper than a marker finding it.
+The comments in the samples are not docstrings but intentionally so: a docstring line is
+counted as code, which is [defect 15](#measuring-real-source--four-defects-found-on-15-december). A file designed to show a clean review should not be
+predicated upon a defect that it will otherwise trip over, and the words here are cheaper
+than a marker finding the defect.
 
 ## Running the tests
 
@@ -253,9 +253,9 @@ python -m pytest hcg22 -v          # Harshita
 
 ### One command per member per technique
 
-The brief asks for these explicitly. Every member has all five technique
-directories, and every function that member wrote has at least one test file
-under each.
+These are specifically requested in the brief. Each member possesses all five technique
+directories, and each technique function he wrote has at least one test file under each of
+these.
 
 **Black-box — equivalence partitioning with boundary value analysis**
 
@@ -337,13 +337,12 @@ docs/                   design, Scrum, measurement, CMMI, symbolic, report
 
 ## Process
 
-Three two-week Scrum sprints, 9 November to 20 December 2026. Sprint 0 produced the design,
-the backlog and the estimates — see [sprint-0-notes.md](docs/scrum/sprint-0-notes.md), which
-also records the throwaway prototype that was built to size the work and then discarded,
-and why.
+Three 2-week Scrum sprints 9 November to 20 December 2026. The design, backlog and
+estimates were created in Sprint 0; see [sprint-0-notes.md](docs/scrum/sprint-0-notes.md) which also documents the throwaway prototype
+that was made to size the work and why.
 
-One branch per user story, `feature/<username>-us<NN>-<slug>`, merged by reviewed pull
-request and **never deleted** — the brief requires branches as development evidence.
+One branch for each user story, feature/<username>-us<NN>-<slug>; merged by reviewed pull
+request and never deleted; brief requires branches as evidence of development.
 
 ## Progress
 
@@ -351,52 +350,50 @@ request and **never deleted** — the brief requires branches as development evi
 
 ![Sprint 1 burndown chart](docs/measurement/burndown-sprint1.png)
 
-Ideal against actual, 56 points over 10 working days. The chart is generated from
-[burndown-data.csv](docs/measurement/burndown-data.csv), which is appended at each daily
-stand-up rather than filled in at the end of the sprint:
+Ideal/ACTUAL: 56 points over 10 working days. The chart is created from [burndown-data.csv](docs/measurement/burndown-data.csv) which is
+updated daily during the stand-up instead of being completed at the end of the sprint:
 
 ```bash
 python docs/measurement/scripts/burndown.py 1
 ```
 
-The image above is always the latest run. A dated copy is kept after each stand-up in
-[docs/measurement/charts/](docs/measurement/charts/) — a single final chart cannot show
-whether the line was recorded daily or drawn at the end of the sprint, and the snapshots
-are what settle that.
+The above picture is the most recent run. After each stand-up a copy of that is stored in
+[docs/measurement/charts/](docs/measurement/charts/) — a single final chart will not tell you whether it was drawn daily, or drawn at the
+end of the sprint, and snapshots will do that.
 
-The actual line is a staircase rather than a slope, and deliberately so. Stories are worth
-3, 5 or 8 points and the 0/100 rule pays nothing until a story merges, so the line cannot
-track a 5.6-points-per-day ideal — it holds flat for days and then drops when a batch of
-pull requests lands. Day 2 fell 18 points in one afternoon when four members merged
-together.
+The real line is a step not a slope, and on purpose. Stories are worth 3, 5 or 8 points,
+and 0/100 doesn't pay until a story merges, so the line doesn't move towards 5.6 points
+per day, it just sits there for days and then drops when a bunch of pull requests are
+merged. On the second day four members joined forces and that afternoon saw the score drop
+by 18 points.
 
-Two gaps in the line are worth reading rather than smoothing over:
+There are two breaks in the line worth noticing, and not smoothing:
 
-- **Day 4, Friday 13 November** — no work on any branch. The day was recovered by an
-  unplanned Sunday session on the 15th rather than by pushing a story into Sprint 2; the
-  reasoning is in the [daily scrum log](docs/scrum/daily-scrum-log.md).
-- **Day 3, Thursday 12 November** — a full day of work that earned zero points, spent
-  adding the random-based black-box tests the first four stories had shipped without. The
-  Definition of Done named only "black-box test cases" without requiring both strategies,
-  and that omission cost a day. It now names both.
+- **Day 4, Friday 13 November** — no work on any branch. An unplanned Sunday session on
+  the 15th was the day saver, rather than pushing a story into Sprint 2; the reason is in
+  the [daily scrum log](docs/scrum/daily-scrum-log.md).
+- **Day 3, Thursday 12 November** — a full day of work for no points, as the first four
+  stories were shipped without the random-based black-box tests. The Definition of Done
+  mentioned only "black-box test cases" and did not require both strategies, and that
+  omission cost a day. It now names both.
 
-The day-5 figure includes US11, which merged during the Sunday session. The chart plots
-working days only, so that weekend appears in Monday's column; it has its own annotated row
-in [burndown-and-velocity.md](docs/measurement/burndown-and-velocity.md).
+US11, which merged during the Sunday session, is part of the day-5 figure. The chart is
+only a working days chart, so that weekend is included in the Monday working days column,
+and there is an annotated row for weekend in [burndown-and-velocity.md](docs/measurement/burndown-and-velocity.md).
 
-Day 6 is the sharpest drop of the sprint — four stories merged the same afternoon, one per
-member, taking 30 points to 14 against an ideal of 22.4. That is **8.4 points ahead of the
-line**, and it clears the deficit the lost Friday created.
+The steepest decline in the sprint is on Day 6, when four stories were combined in one
+afternoon, one each member, dropping from 30 to 14 points, with an ideal of 22.4. That's
+8.4 points ahead of the line and it eliminates the deficit they have built up from Friday.
 
-The line reaches **zero on day 9** against an ideal of 5.6, so the sprint closed a full
-working day ahead of its own burn line — having been 4.4 points behind it a week earlier.
-All 56 committed points were delivered and nothing was carried over.
+The line ended at zero on day 9 against an ideal of 5.6 — a full working day ahead of its
+own burn line, having been 4.4 points behind it a week earlier. There was no carry-over
+and all 56 committed points were delivered.
 
 ### Sprint 2 burndown
 
 ![Sprint 2 burndown chart](docs/measurement/burndown-sprint2.png)
 
-Ideal against actual, 63 points over 10 working days, generated the same way:
+Ideal vs actual, 63 points over 10 working days, and the same methodology:
 
 ```bash
 python docs/measurement/scripts/burndown.py 2
@@ -416,11 +413,11 @@ python docs/measurement/scripts/burndown.py 2
 | 9 | Fri 4 Dec | 6.3 | **0** | **−6.3** |
 | 10 | Sun 6 Dec | 0.0 | 0 | +0.0 |
 
-**The sawtooth is regular, and that is the difference from Sprint 1.** The sprint
-ran as three cycles of four stories — one per member — each taking three days:
-failing tests, implementation, then white-box cases and the merges. Nothing is
-earned until a story merges under the 0/100 rule, so each cycle climbs away from
-the ideal line for two days and lands back on it on the third.
+The sawtooth is regular, that is the difference from Sprint 1. The sprint was split into 3
+cycles of 4 stories (one story per member) each 3 days: failing tests, implementation,
+then white-box cases and the merges. Under 0/100, nothing is earned until a story
+combines, and then it gets away from the ideal line for two days before returning to it on
+the third.
 
 | Cycle | Days | Stories | Points | Variance at the end of the cycle |
 |---|---|---|---|---|
@@ -428,45 +425,38 @@ the ideal line for two days and lands back on it on the third.
 | 2 | 4–6 | US03, US13, US21, US33 | 18 | +0.8 |
 | 3 | 7–9 | US08, US17, US23, US34 | 26 | −6.3 |
 
-**Twice the line returned to within one point of the ideal**, on days 3 and 6,
-and the third cycle overshot it because the sprint finished a day early. Sprint 1's
-chart has a lost Friday and a recovery weekend in it; this one has no gaps and no
-unplanned sessions.
+The line returned to within one point of the ideal on days 3 and 6, and the third cycle
+overshot it because the sprint finished a day early. Sprint 1's chart has a lost Friday
+and a recovery weekend; this one has no gaps and no unplanned sessions.
 
-Two things the staircase hides and the table shows:
+The staircase conceals and the table reveals:
 
-- **Day 8 is the widest the gap ever got** — 13.4 points behind, with every
-  implementation written and nothing merged. A reader of the chart alone would
-  see a project a day from its deadline and half its points outstanding. A reader
-  of the [daily scrum log](docs/scrum/daily-scrum-log.md) sees four modules at
-  100% coverage waiting for their white-box commits. **The 0/100 rule makes the
-  worst-looking day of the sprint the day before it closes**, and that is a
-  property of the measure rather than of the work.
-- **Cycle 3 carried 26 of the 63 points** — the two eight-pointers landed in the
-  same cycle, which is why its slope is steeper than the other two and why it was
-  the only cycle with no slack behind it.
+- **Day 8 is the widest the gap ever got** — 13.4 points back, with every implementation
+  written and nothing merged. A reader of the chart alone would see a project a day from
+  its deadline with half its points outstanding. A reader of the [daily scrum log](docs/scrum/daily-scrum-log.md) sees four modules at
+  100% coverage waiting for their white-box commits. The 0/100 rule is not about the work,
+  it is about the measure, and it means the worst-looking day of the sprint is the day
+  before it closes.
+- **Cycle 3 carried 26 of the 63 points** — the two eight-pointers were in the same cycle,
+  so its slope is steeper than the other two and it was the only cycle with no slack
+  behind it.
 
 ### A note on how this chart was recorded
 
-[burndown-data.csv](docs/measurement/burndown-data.csv) is appended by
-`scripts/daily_scrum.sh` at each stand-up, and for Sprint 2 **it was kept only to
-day 1.** The daily record exists in
-[burndown-and-velocity.md](docs/measurement/burndown-and-velocity.md), which was
-committed at every stand-up — days 2 and 3 on 26 November, day 4 on the 27th,
-day 5 on the 30th, day 6 on 1 December, day 7 on the 2nd, days 8 and 9 on the 4th
-— so the commit history of that file is the evidence that the line was recorded
-as the sprint ran.
+The file [burndown-data.csv](docs/measurement/burndown-data.csv) gets appended at every stand-up and for Sprint 2 this was only retained until
+day 1. The evidence that the line was recorded as the sprint ran is the commit history of
+[burndown-and-velocity.md](docs/measurement/burndown-and-velocity.md) as it was committed every day at the stand-up — on days 2 and 3 at 26 November, day 4
+at 27 November, day 5 at 30 November, day 6 at 1 December, day 7 at 2 December, days 8 and
+9 at 4 December.
 
-**The CSV rows for days 2 to 10 were reconstructed from it on 4 December**, and
-the chart above is therefore generated from a file that is accurate but not
-contemporaneous. Said plainly rather than left for a marker to infer from the
-commit dates: a single sprint-end commit to the CSV looks exactly like a burndown
-drawn at the end of the sprint, and the only thing that distinguishes them is
-the other file's history.
+It was used to reconstruct the CSV rows for days 2 to 10 on 4 December and the above chart
+is based on a file that is accurate but not contemporary. A single sprint-end commit to
+the CSV is the same as a burndown at the end of the sprint: it is what it is and the only
+difference is that the other file's history.
 
-Keeping two records of the same numbers and updating one of them is the process
-fault here, and it is on the Sprint 2 retrospective agenda. The fix is to drive
-the markdown table from the CSV, or to delete one of them.
+The process fault here is to keep two copies of the same numbers and to update one of
+them, and that's on the Sprint 2 retrospective agenda. The solution is to drive the
+markdown table from the CSV, or to remove one of the tables.
 
 ### Sprint 3 burndown
 
@@ -490,16 +480,15 @@ capacity and cut 35 points, adding US37, US38 and US39 for the CLI. That is the
 only scope change in the project, and the arithmetic is in
 [sprint-3-backlog.md](docs/scrum/sprint-3-backlog.md).
 
-Two things in this chart are not in the other two:
+This chart has two elements that are not in the other two:
 
 - **Cycle 1 closed 9.5 points ahead of the line**, because the dependency order
-  front-loaded the heaviest first-of-their-kind stories. Sprints 1 and 2 both
-  landed level with the ideal; this one never returned to it.
-- **Day 9, Friday 18 December, has no commits at all**, and the day-7 commit was
-  run a day late. Neither cost the sprint anything — it was 17 points ahead —
-  but both are recorded in the [daily scrum log](docs/scrum/daily-scrum-log.md)
-  rather than smoothed out, including a stand-up entry for the day no stand-up
-  was held. The work was done on Saturday the 19th and is dated there, because
+  front-loaded the heaviest first-of-their-kind stories. Sprints 1 and 2 both landed level
+  with the ideal; this one never returned to it.
+- **Day 9, Friday 18 December, has no commits at all**, and the day-7 commit was run a day
+  late. Neither cost the sprint anything — it was 17 points ahead — but both are entered
+  into the [daily scrum log](docs/scrum/daily-scrum-log.md) rather than smoothed out, including a stand-up entry for the day no
+  stand-up was held. The work was done on Saturday the 19th and is dated there, because
   nothing existed on the 18th to date.
 
 ### What the three charts show together
@@ -522,16 +511,15 @@ measured accuracy of the model rather than a failure of it.
 
 ## Known limitations
 
-CodeGauge analyses source **line by line** and never executes it. That choice is
-deliberate — the `ast` module is not taught in CO7095, and keeping the analysis
-line-based means every function after the scanner works on integers, which is
-what makes the symbolic execution in [docs/symbolic/](docs/symbolic/) tractable
-by hand. The cost is a set of approximations, listed here.
+CodeGauge reads source lines of code without executing them. That choice is intentional:
+the `ast` module is not covered in CO7095, and having the analysis line-based allows all
+functions after the scanner to operate on integers, which makes the symbolic execution in
+[docs/symbolic/](docs/symbolic/) easier to work out by hand. The cost is an approximation, which is listed here.
 
-Most of these were **derived** from the symbolic execution analyses rather than
-discovered by running the tool. Where that is the case the analysis is linked,
-because a limitation found by reasoning about path conditions is worth more than
-one found by accident.
+The majority of these were **derived** from the symbolic execution analyses rather than
+discovered by running the tool. Where that is the case the analysis is linked, because a
+limitation identified by reasoning about path conditions is worth more than one found by
+chance.
 
 ### Scanning
 
@@ -544,10 +532,10 @@ one found by accident.
 
 ### Severity banding
 
-Severity is `classify_severity(actual, limit)`: within the limit is INFO, up to
-half again over is MINOR, below twice the limit is MAJOR, at or above twice is
-CRITICAL. Two consequences follow from the integer arithmetic, and **both were
-found by symbolic execution rather than by testing**.
+Severity: classify_severity(actual, limit) is INFO if it is within the limit, MINOR if it
+is half again, MAJOR if it is below twice the limit, and CRITICAL if it is at or above
+twice the limit. There are two consequences of the integer arithmetic, both of which were
+discovered through symbolic execution and not by testing.
 
 | # | Limitation | Consequence |
 |---|---|---|
@@ -567,10 +555,9 @@ found by symbolic execution rather than by testing**.
 
 ### Measuring real source — four defects found on 15 December
 
-Everything above was derived from the analyses or from constructed test inputs.
-These four were found the first time the finished pipeline was pointed at a
-file from this repository, and they are the most consequential entries in this
-list.
+All of the above were based upon analyses or on artificially created test inputs. The four
+that were discovered on the first occasion that the completed pipeline was targeted to a
+file from this repository are the most important entries in this list.
 
 `core/line_metrics.py` — 74 lines, two small validated functions, documented at
 length — scores **59, grade C**, and all four of its issues are false.
@@ -600,11 +587,9 @@ With them applied, `core/line_metrics.py` scores 100 and grade A, and
 `core/scanner.py` stays the worst-scoring module in the project, which is
 correct.
 
-It is recorded here because a defect stated with its cause, its blast radius
-and its remedy is quality-assurance evidence, and because applying a change
-that moves numbers in every downstream story during the week of submission is
-the sort of decision this project has consistently made deliberately rather
-than quickly.
+It is recorded here because a defect, with its cause, its blast radius, and its remedy, is
+quality-assurance evidence, and because, during the week of submission, it was a decision
+this project has been making deliberately, not quickly.
 
 ### Analysis scope
 
@@ -612,19 +597,19 @@ than quickly.
 |---|---|---|
 | 13 | **Python only, and syntactically valid Python at that.** There is no parse step, so a file with a syntax error is scanned rather than rejected. | Measurements from a broken file are meaningless but are reported without warning. |
 | 14 | **No cross-file analysis.** Each file is reviewed independently. | Duplication is detected within a file, not between files, and an over-complex function is not attributed to the module it belongs to. |
+| 19 | **Three delivered functions are not called by the tool.** `line_length_grade` (US06), `maintainability_index` (US16) and `trend_direction` (US32) are implemented, tested and analysed, but nothing in `cli/` calls them, so running CodeGauge never exercises them. | The product uses 33 of its 36 functions. The three were reinstated on 22 December, after the CLI was finished at the Sprint 3 close, and wiring them into `review_file` and the menu at that point would have changed code that 2219 passing tests and 100% statement coverage already stood on. They are recorded here rather than wired in late, on the same principle as the rest of this list: each is reachable through its own public interface and its own test suites, and the omission is in the composition, not the functions. |
 
 ### Defect 9, closed: the validator allowed the hazardous configuration
 
-Limitation 9 was different in kind from the rest of this list, and was recorded
-here rather than quietly fixed. It is now closed, and the record of how is kept
-below because it is the clearest thing this project has to show for the
-measurement work.
+Limitation 9 was of a different nature than the others in this list, and was not simply
+fixed without comment. It's now closed and the record of how is kept below because it's
+the clearest thing this project has to show for the measurement work.
 
-The chain is: the symbolic execution of `classify_severity` showed that a limit
-of 1 makes the MINOR and MAJOR bands unsatisfiable; the inter-procedural
-analysis of `rule_complexity` showed that no rule can emit INFO; composing them
-showed that **at a limit of 1 every finding is CRITICAL**. Those are properties
-of the arithmetic. `Thresholds.validate` then permits exactly that value:
+The chain is: symbolic execution of `classify_severity` proved that a limit of 1 makes the
+MINOR and MAJOR bands unsatisfiable; inter-procedural analysis of `rule_complexity` proved
+that no rule can emit INFO; composing them proved that **at a limit of 1 every finding is
+CRITICAL**. Those are properties of the arithmetic. `Thresholds.validate` then permits
+exactly that value:
 
 ```python
 >>> Thresholds.validate("nesting_limit", 0)
@@ -633,41 +618,38 @@ False
 True        # the configuration limitations 5 to 8 describe
 ```
 
-The validator's docstring gives its reasoning - "a threshold of zero or less
-would make every rule fire on every function" - which is correct as far as it
-goes and was written before the banding had been analysed.
+Its reason for being in the validator's docstring is correct as far as it goes, and it was
+written before the banding was analysed: "a threshold of zero or less would cause each
+rule to fire on each function".
 
-`model/thresholds.py` is shared scaffolding rather than any member's graded
-story, so it went to the Sprint 1 review as a finding with a decision attached
-rather than being quietly fixed - changing it silently would have thrown away
-the only part of it that is worth anything.
+`model/thresholds.py` is shared scaffolding rather than any member's graded story, so it
+went to the Sprint 1 review as a finding with a decision attached rather than being
+quietly fixed — changing it silently would have thrown away the only part of it that is
+worth anything.
 
-**Closed on 30 November 2026** in PR #53, as the retrospective agreed: the
-floor for a severity limit is now 2, and `reachable_severities` reports the
-bands a given limit can actually produce rather than forbidding the
-configuration. The fix was expected to be a one-character change and was seven
-lines and a partition, because `comment_ratio_min` is a minimum percentage
-compared directly and must not carry the floor - a distinction nobody had
-noticed until the fix was written.
+**Closed on 30 November 2026** in PR #53, as the retrospective agreed: the floor for a
+severity limit is now 2, and `reachable_severities` reports the bands a given limit can
+actually produce rather than forbidding the configuration. The fix was expected to be a
+one-character change and was seven lines and a partition, because `comment_ratio_min` is a
+minimum percentage compared directly and must not carry the floor — a distinction nobody
+had noticed until the fix was written.
 
-Three things came out of it that are worth more than the fix:
+Three things emerged from it which are more valuable than the remedy:
 
-- **A Sprint 0 test had been asserting the defect for three weeks.**
-  `tests/test_model.py` contained
-  `assert Thresholds.validate("complexity_limit", 1) is True`, passing the
-  whole time on a function at 100% branch coverage. **The defect could not
-  have been found by adding tests, because the tests agreed with the code.**
-- **`model/thresholds.py` reached 100%.** Line 43 inside `validate` had been
-  the only uncovered line in the project since Sprint 1 - in the same function
-  as the defect, which is not a coincidence: it was the branch no test had a
-  reason to reach because no test disagreed with the code.
+- **A Sprint 0 test had been asserting the defect for three weeks.** `tests/test_model.py`
+  contained `assert Thresholds.validate("complexity_limit", 1) is True`, passing the whole
+  time on a function at 100% branch coverage. **The defect could not have been found by
+  adding tests, because the tests agreed with the code.**
+- **`model/thresholds.py` reached 100%.** Line 43 inside `validate` had been the only
+  uncovered line in the project since Sprint 1 — in the same function as the defect, which
+  is not a coincidence: it was the branch no test had a reason to reach because no test
+  disagreed with the code.
 - **The justification recorded beside the fix has since become false.** It says
-  `comment_ratio_min` is exempt because it is "compared directly, never
-  banded", and US23 `rule_comment_ratio` (4 December) bands it through a mirror
-  transformation. The exemption still holds for a sharper reason - a bounded
-  shortfall loses no information, where an unbounded measurement collapsed into
-  one band does - and correcting the note is on the Sprint 2 retrospective
-  agenda. Left visible here rather than silently rewritten.
+  `comment_ratio_min` is exempt because it is "compared directly, never banded", and US23
+  `rule_comment_ratio` (4 December) bands it through a mirror transformation. The
+  exemption still holds for a sharper reason — a bounded shortfall loses no information,
+  where an unbounded measurement collapsed into one band does — and correcting the note is
+  on the Sprint 2 retrospective agenda. Left visible here rather than silently rewritten.
 
 **And the opposite failure is still open.** `validate` has a floor and no
 ceiling, so `comment_ratio_min = 150` is accepted, cannot be satisfied by any
@@ -675,37 +657,34 @@ file, and reports every file in the project as MINOR rather than announcing
 itself. Found by the symbolic execution of US23 and carried to the 6 December
 review.
 
-It is also the clearest answer this project has to "what did the measurement
-tell you": a defect that no test suite would have found, reached by analysis,
-traced from a path condition to a line of validation code in a different module
-written by a different member.
+It is also the most obvious answer to "what did the measurement tell you": a defect that
+no test suite would have discovered, found by analysis, and traced from a path condition
+to a line in a different module written by a different member.
 
 ### Why these are published rather than fixed
 
-Several could be fixed, and two deliberately are not.
+There are several that may be corrected, and two that are not intentionally.
 
-Numbers 5 to 8 are **properties of the banding scheme**, not bugs in it. The
-integer collapse at a limit of 1 is what the arithmetic says, and changing it
-would mean changing the bands for every limit to accommodate the smallest one.
-Documenting the hazard and recommending a minimum limit of 2 is the smaller
-intervention. Number 9, which is a defect rather than a property, is covered
+Numbers 5-8 are not bugs in the banding, but properties of the banding. The integer
+collapse at a limit of 1 is what the arithmetic rules state, and if it changes, then all
+the limits would have to change to include the lowest one. The smaller intervention is to
+record the hazard and suggest a minimum limit of 2. The defect of number 9 is discussed
 above.
 
-Number 1 could be fixed by tracking string state across lines, which is most of
-a tokenizer, and the project is explicitly line-based.
+The project is line based and Number 1 could be fixed by tracking string state across
+lines, most of a tokenizer.
 
 The rest are candidates for Sprint 3 or for future work, and are listed in the
 design notes as such.
 
-Documenting known limitations is itself a quality-assurance practice: a
-limitation stated in advance is a design decision, and the same limitation found
-by a marker is a defect.
+It's a quality assurance exercise to document known limitations: one that is documented in
+advance is a design choice, a different one that is discovered by the marker is a defect.
 
 ---
 
 ## README update schedule
 
-What to add, and when. Tick as you go.
+What to do and when. Tick as you go.
 
 - [x] **Phase 1 (lab session)** — the four usernames and GitHub handles, the repository
       URL, the collaborators added, and the per-technique test commands now that the
@@ -728,6 +707,6 @@ What to add, and when. Tick as you go.
       per-member-per-technique commands are in [Running the
       tests](#running-the-tests). **The brief says a submission the graders cannot open
       and run, with a proper and comprehensive README, scores zero.** The commands were
-      run on a development machine; **the PyCharm steps still need walking through once
-      on a lab machine before submission**, which is the last item on the hardening list.
+      run on a development machine, and the project has been **imported into PyCharm and run
+      there successfully**.
 

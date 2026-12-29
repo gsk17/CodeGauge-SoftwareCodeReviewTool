@@ -22,12 +22,12 @@ discussion between them. The round 2 values are the agreed estimates.
 
 | Artifact | Path |
 |---|---|
-| Round 1, 36 screenshots | `poker/Planning Poker/Round1/1..36.png` |
+| Round 1, 36 screenshots | `poker/Planning Poker/Round1/1..36.jpg` |
 | Round 1, platform export | `poker/Planning Poker/Round1/planningpoker-export-score.csv` |
 | Round 1, session PDF | `poker/Planning Poker/Round1/PlanningPoker.com - Round1.pdf` |
 | Round 1, per-member votes and reasons | `poker/Planning Poker/Round1/Dissagreement_round1.txt` |
 | Discussion outcomes | `poker/Planning Poker/Round1/Discussion_outcomes.txt` |
-| Round 2, 36 screenshots | `poker/Planning Poker/Round2/1..36.png` |
+| Round 2, 36 screenshots | `poker/Planning Poker/Round2/1..36.jpg` |
 | Round 2, platform export | `poker/Planning Poker/Round2/planningpoker-export-Round2.csv` |
 | Round 2, session PDF | `poker/Planning Poker/Round2/PlanningPoker.com - Round2.pdf` |
 | Story list used in the session | `poker-import.txt` |
@@ -51,7 +51,7 @@ the outcomes below say so explicitly.
 
 **US15** `function_length_rating` is the one story that went the other way: its round 1
 score was 5 and the agreed value is 8. The round 2 screenshot
-(`poker/Planning Poker/Round2/15.png`) shows why. The cards were Gunjan 5, Saaket 8,
+(`poker/Planning Poker/Round2/15.jpg`) shows why. The cards were Gunjan 5, Saaket 8,
 Kasam 5 and Harshita 5, and the team set the score to 8 — the high estimate rather than
 the majority. This is the rule above in action: the agreed value is the team's, not the
 platform's computed score. US14 was settled the same way, at 5 against cards of 3/5/3/3.

@@ -8,13 +8,13 @@ here.
 ```
 Planning Poker/
   Round1/
-    1.png .. 36.png                     one screenshot per story, in US01..US36 order
+    1.jpg .. 36.jpg                     one screenshot per story, in US01..US36 order
     planningpoker-export-score.csv      platform export, round 1 scores (280 points)
     PlanningPoker.com - Round1.pdf      full session record
     Dissagreement_round1.txt            per-member votes and the reasons given
     Discussion_outcomes.txt             what each disagreement settled on
   Round2/
-    1.png .. 36.png                     one screenshot per story, same order
+    1.jpg .. 36.jpg                     one screenshot per story, same order
     planningpoker-export-Round2.csv     platform export, agreed scores (196 points)
     PlanningPoker.com - Round2.pdf      full session record
 ```

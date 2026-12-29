@@ -225,6 +225,27 @@ single-purpose, and M1 additionally owns the numeric threshold-configuration and
 line-metric banding functions, which are branchy and integer-valued. M1's symbolic
 execution write-up should target those, not the raw line splitter.
 
+> **What changed, recorded 22 December 2026.** This section is kept as written
+> on 4 November; the three differences from what was built are listed here
+> rather than edited into the table above, because a design document that
+> silently matches the outcome is evidence of nothing.
+>
+> - `comment_ratio_band` (US05) was planned for M1's slice and allocated to M4
+>   at planning poker, to balance the per-member point totals. It was dropped
+>   at the Sprint 2 re-cut and is still in the product backlog.
+> - `combine_severities` (US27) was dropped at the same re-cut, so M3's slice
+>   ends at `classify_severity`. M3 gained `format_report` and `run()` instead,
+>   which were not foreseen here at all.
+> - `compare_reviews` was built as **`compare_scores`**, taking two integers
+>   rather than two reports, so that `core/history.py` never touches a file.
+>
+> **The known risk was real.** M1's slice did prove the string-heavy one, and
+> all three of the defects found in the final week — docstrings read as code,
+> prose read as boolean operators, continuation lines read as nesting — are in
+> M1's modules. The mitigation worked for the symbolic write-ups, which target
+> the integer functions as planned; it did not protect the measurements
+> themselves.
+
 ### 7.4 Deliberate complexity
 
 Rule and scoring functions are written with explicit multi-way branching rather than table
